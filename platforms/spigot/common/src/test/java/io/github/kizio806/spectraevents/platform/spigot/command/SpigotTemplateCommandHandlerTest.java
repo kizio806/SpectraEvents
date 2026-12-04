@@ -349,4 +349,61 @@ class SpigotTemplateCommandHandlerTest {
     assertTrue(handler.tabComplete(noPermSender, new String[] {""}).isEmpty());
     assertTrue(handler.tabComplete(sender, new String[] {"other", "arg"}).isEmpty());
   }
+
+  @Test
+  void asyncInstallDispatchesFailureViaSchedulerWhenArchiveMissing() throws Exception {
+    java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+    org.bukkit.scheduler.BukkitScheduler bukkitScheduler =
+        (org.bukkit.scheduler.BukkitScheduler)
+            Proxy.newProxyInstance(
+                org.bukkit.scheduler.BukkitScheduler.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.scheduler.BukkitScheduler.class},
+                (proxy, method, args) -> {
+                  if ("runTask".equals(method.getName()) && args != null && args.length >= 2) {
+                    ((Runnable) args[1]).run();
+                    latch.countDown();
+                  }
+                  return null;
+                });
+    org.bukkit.Server server =
+        (org.bukkit.Server)
+            Proxy.newProxyInstance(
+                org.bukkit.Server.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.Server.class},
+                (proxy, method, args) -> {
+                  if ("getScheduler".equals(method.getName())) {
+                    return bukkitScheduler;
+                  }
+                  return null;
+                });
+    Plugin enabledPlugin =
+        (Plugin)
+            Proxy.newProxyInstance(
+                Plugin.class.getClassLoader(),
+                new Class<?>[] {Plugin.class},
+                (proxy, method, args) -> {
+                  if ("getDataFolder".equals(method.getName())) {
+                    return tempDir.toFile();
+                  }
+                  if ("getLogger".equals(method.getName())) {
+                    return java.util.logging.Logger.getLogger("template-async");
+                  }
+                  if ("getDescription".equals(method.getName())) {
+                    return new PluginDescriptionFile("SpectraEvents", "1.0.0", "SpigotBootstrap");
+                  }
+                  if ("getServer".equals(method.getName())) {
+                    return server;
+                  }
+                  if ("isEnabled".equals(method.getName())) {
+                    return true;
+                  }
+                  return null;
+                });
+
+    SpigotTemplateCommandHandler handler =
+        new SpigotTemplateCommandHandler(enabledPlugin, application, definitions, helper);
+    handler.execute(sender, new String[] {"install", "metin"});
+    assertTrue(latch.await(5, java.util.concurrent.TimeUnit.SECONDS));
+    assertFalse(messages.isEmpty());
+  }
 }

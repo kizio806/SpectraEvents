@@ -270,4 +270,117 @@ class SpigotDiagnosticsCommandHandlerTest {
     assertTrue(handler.tabComplete(noPermSender, new String[] {""}).isEmpty());
     assertTrue(handler.tabComplete(sender, new String[] {""}).isEmpty());
   }
+
+  @Test
+  void testAsyncDoctorOnEnabledPluginDispatchesReplyViaScheduler() throws Exception {
+    java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+    org.bukkit.scheduler.BukkitScheduler bukkitScheduler =
+        (org.bukkit.scheduler.BukkitScheduler)
+            Proxy.newProxyInstance(
+                org.bukkit.scheduler.BukkitScheduler.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.scheduler.BukkitScheduler.class},
+                (proxy, method, args) -> {
+                  if ("runTask".equals(method.getName()) && args != null && args.length >= 2) {
+                    ((Runnable) args[1]).run();
+                    latch.countDown();
+                  }
+                  return null;
+                });
+    org.bukkit.Server server =
+        (org.bukkit.Server)
+            Proxy.newProxyInstance(
+                org.bukkit.Server.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.Server.class},
+                (proxy, method, args) -> {
+                  if ("getScheduler".equals(method.getName())) {
+                    return bukkitScheduler;
+                  }
+                  return null;
+                });
+    Plugin enabledPlugin =
+        (Plugin)
+            Proxy.newProxyInstance(
+                Plugin.class.getClassLoader(),
+                new Class<?>[] {Plugin.class},
+                (proxy, method, args) -> {
+                  if ("getServer".equals(method.getName())) {
+                    return server;
+                  }
+                  if ("isEnabled".equals(method.getName())) {
+                    return true;
+                  }
+                  if ("getDescription".equals(method.getName())) {
+                    return new PluginDescriptionFile("SpectraEvents", "1.2.3", "SpigotBootstrap");
+                  }
+                  if ("getLogger".equals(method.getName())) {
+                    return java.util.logging.Logger.getLogger("diag-async");
+                  }
+                  return null;
+                });
+
+    SpigotDiagnosticsCommandHandler handler =
+        new SpigotDiagnosticsCommandHandler(enabledPlugin, application, repository, helper);
+    handler.execute(sender, new String[] {"doctor"});
+    assertTrue(latch.await(5, java.util.concurrent.TimeUnit.SECONDS));
+    assertFalse(messages.isEmpty());
+
+    // Error branch in async doctor
+    java.util.concurrent.CountDownLatch errLatch = new java.util.concurrent.CountDownLatch(1);
+    org.bukkit.scheduler.BukkitScheduler errScheduler =
+        (org.bukkit.scheduler.BukkitScheduler)
+            Proxy.newProxyInstance(
+                org.bukkit.scheduler.BukkitScheduler.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.scheduler.BukkitScheduler.class},
+                (proxy, method, args) -> {
+                  if ("runTask".equals(method.getName()) && args != null && args.length >= 2) {
+                    ((Runnable) args[1]).run();
+                    errLatch.countDown();
+                  }
+                  return null;
+                });
+    org.bukkit.Server errServer =
+        (org.bukkit.Server)
+            Proxy.newProxyInstance(
+                org.bukkit.Server.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.Server.class},
+                (proxy, method, args) -> {
+                  if ("getScheduler".equals(method.getName())) {
+                    return errScheduler;
+                  }
+                  return null;
+                });
+    Plugin errPlugin =
+        (Plugin)
+            Proxy.newProxyInstance(
+                Plugin.class.getClassLoader(),
+                new Class<?>[] {Plugin.class},
+                (proxy, method, args) -> {
+                  if ("getServer".equals(method.getName())) {
+                    return errServer;
+                  }
+                  if ("isEnabled".equals(method.getName())) {
+                    return true;
+                  }
+                  return null;
+                });
+    io.github.kizio806.spectraevents.application.port.EventInstanceRepository failingRepo =
+        (io.github.kizio806.spectraevents.application.port.EventInstanceRepository)
+            Proxy.newProxyInstance(
+                io.github.kizio806.spectraevents.application.port.EventInstanceRepository.class
+                    .getClassLoader(),
+                new Class<?>[] {
+                  io.github.kizio806.spectraevents.application.port.EventInstanceRepository.class
+                },
+                (proxy, method, args) -> {
+                  if ("findAll".equals(method.getName())) {
+                    throw new IllegalStateException("db down");
+                  }
+                  return null;
+                });
+    messages.clear();
+    new SpigotDiagnosticsCommandHandler(errPlugin, application, failingRepo, helper)
+        .execute(sender, new String[] {"doctor"});
+    assertTrue(errLatch.await(5, java.util.concurrent.TimeUnit.SECONDS));
+    assertTrue(messages.stream().anyMatch(m -> m.contains("db down")));
+  }
 }
