@@ -341,6 +341,76 @@ class BukkitPlatformBridgeTest {
   }
 
   @Test
+  void setsItemDisplayNameLoreEntityCustomNameAndScoreboardObjective() {
+    AtomicReference<String> displayName = new AtomicReference<>();
+    org.bukkit.inventory.meta.ItemMeta meta =
+        (org.bukkit.inventory.meta.ItemMeta)
+            Proxy.newProxyInstance(
+                org.bukkit.inventory.meta.ItemMeta.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.inventory.meta.ItemMeta.class},
+                (proxy, method, args) -> {
+                  if ("displayName".equals(method.getName())
+                      || "setDisplayName".equals(method.getName())) {
+                    displayName.set(String.valueOf(args[0]));
+                    return null;
+                  }
+                  if ("lore".equals(method.getName()) || "setLore".equals(method.getName())) {
+                    return null;
+                  }
+                  return null;
+                });
+
+    BukkitPlatformBridge.setItemDisplayName(meta, null);
+    BukkitPlatformBridge.setItemDisplayName(meta, Component.text("Sword"));
+    assertNotNull(displayName.get());
+
+    BukkitPlatformBridge.setItemLore(meta, null);
+    BukkitPlatformBridge.setItemLore(meta, java.util.List.of());
+    BukkitPlatformBridge.setItemLore(meta, java.util.List.of(Component.text("Line 1")));
+
+    AtomicReference<String> entityName = new AtomicReference<>();
+    Entity entity =
+        (Entity)
+            Proxy.newProxyInstance(
+                Entity.class.getClassLoader(),
+                new Class<?>[] {Entity.class},
+                (proxy, method, args) -> {
+                  if ("customName".equals(method.getName())
+                      || "setCustomName".equals(method.getName())) {
+                    entityName.set(String.valueOf(args[0]));
+                    return null;
+                  }
+                  return null;
+                });
+    BukkitPlatformBridge.setEntityCustomName(entity, Component.text("Boss"));
+    assertNotNull(entityName.get());
+    BukkitPlatformBridge.setEntityCustomName(entity, null);
+
+    org.bukkit.scoreboard.Objective objective =
+        (org.bukkit.scoreboard.Objective)
+            Proxy.newProxyInstance(
+                org.bukkit.scoreboard.Objective.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.scoreboard.Objective.class},
+                (proxy, method, args) -> null);
+    org.bukkit.scoreboard.Scoreboard scoreboard =
+        (org.bukkit.scoreboard.Scoreboard)
+            Proxy.newProxyInstance(
+                org.bukkit.scoreboard.Scoreboard.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.scoreboard.Scoreboard.class},
+                (proxy, method, args) -> {
+                  if ("registerNewObjective".equals(method.getName())) {
+                    return objective;
+                  }
+                  return null;
+                });
+
+    assertNotNull(
+        BukkitPlatformBridge.registerNewObjective(
+            scoreboard, "obj1", "dummy", "Legacy", Component.text("Adventure")));
+    assertNotNull(BukkitPlatformBridge.registerNewObjective(scoreboard, "obj2", null, null, null));
+  }
+
+  @Test
   void privateConstructorCanBeInvoked() throws Exception {
     java.lang.reflect.Constructor<BukkitPlatformBridge> ctor =
         BukkitPlatformBridge.class.getDeclaredConstructor();
