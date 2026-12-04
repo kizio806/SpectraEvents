@@ -1,6 +1,9 @@
 pluginManagement {
     includeBuild("build-logic")
     repositories {
+        maven("https://maven-central.storage-download.googleapis.com/maven2") {
+            name = "MavenCentralMirror"
+        }
         gradlePluginPortal()
         mavenCentral()
     }
@@ -13,6 +16,9 @@ plugins {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven("https://maven-central.storage-download.googleapis.com/maven2") {
+            name = "MavenCentralMirror"
+        }
         mavenCentral()
         maven("https://repo.papermc.io/repository/maven-public/") {
             name = "PaperMC"

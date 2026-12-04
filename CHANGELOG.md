@@ -7,17 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security & Stability
-- Hardened SQLite durability (`PRAGMA foreign_keys=ON`, `busy_timeout=5000`, `synchronous=NORMAL`, schema `v10` keyed timer deadlines, unconditional 6-table cleanup on removal), atomic CAS combat/hit state updates, and post-commit cache publication.
-- Enforced Folia region-thread ownership across entity removal, world reconciliation, player inventory/ground loot actions, and Spigot sync dispatch `EventInstanceId` propagation.
-- Replaced hand-rolled JSON/hex/URI parsing in update and Modrinth delivery adapters with Gson, RFC 8259 JSON escaping, and strict SHA-1/SHA-512/URI validation.
-- Added pure-Java ShadowJAR relocations in Paper and Spigot distributions and signed tag / release-gate / changelog pre-flight checks in `scripts/release/release.sh`.
-
-### Fixed
-- Fixed `ResourceRole.INTERACTION_HITBOX`-only damage cancellation so living event mobs take normal vanilla damage.
-- Fixed all five official `.spectra.zip` bundles (`airdrop`, `boss-portal`, `meteor`, `metin`, `pinata`), multi-channel animation compilation, `PING_PONG` loop reversal/cue boundaries, and `SemVer` build-metadata comparison.
-- Aligned Spigot `plugin.yml`, command permissions, HUD legacy formatting, `TextDisplay` MiniMessage conversion, and async off-thread command execution with Paper.
-
 ## [1.0.0]
 
 ### Added
@@ -30,3 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Interactive Admin GUI**: Comprehensive 17-screen administrative interface with session navigation, pagination, and administration subcommands.
 - **High-Fidelity Client Resource Packs**: Version-specific client resource pack delivery for Minecraft 26.1, 26.2, and 26.3.
 - **Strict Quality & Testing Standards**: Spotless formatting, ArchUnit architectural boundaries, and extensive test coverage.
+
+### Security & Stability
+- Hardened SQLite durability (`PRAGMA foreign_keys=ON`, `busy_timeout=5000`, `synchronous=NORMAL`, schema `v10` keyed timer deadlines, unconditional 6-table cleanup on removal), atomic CAS combat/hit state updates, and post-commit cache publication.
+- Enforced Folia region-thread ownership across entity removal, world reconciliation, player inventory/ground loot actions, and Spigot sync dispatch `EventInstanceId` propagation.
+- Replaced hand-rolled JSON/hex/URI parsing in update and Modrinth delivery adapters with Gson, RFC 8259 JSON escaping, and strict SHA-1/SHA-512/URI validation.
+- Added pure-Java ShadowJAR relocations in Paper and Spigot distributions and signed tag / release-gate / changelog pre-flight checks in `scripts/release/release.sh`.
+
+### Fixed
+- Fixed `ResourceRole.INTERACTION_HITBOX`-only damage cancellation so living event mobs take normal vanilla damage.
+- Fixed all five official `.spectra.zip` bundles (`airdrop`, `boss-portal`, `meteor`, `metin`, `pinata`), multi-channel animation compilation, `PING_PONG` loop reversal/cue boundaries, and `SemVer` build-metadata comparison.
+- Aligned Spigot `plugin.yml`, command permissions, HUD legacy formatting, `TextDisplay` MiniMessage conversion, and async off-thread command execution with Paper.
