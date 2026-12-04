@@ -20,6 +20,8 @@ final class EventLifecycleManager {
   private static final int MAX_RUNNING_INSTANCES = 64;
 
   private final EngineContext context;
+  private final Object startCapacityLock = new Object();
+  private int inFlightStarts;
   private volatile PhaseExecutionController phaseController;
 
   public EventLifecycleManager(EngineContext context) {
@@ -64,16 +66,18 @@ final class EventLifecycleManager {
   public CompletableFuture<EventInstance> startEventAsync(
       EventDefinition definition, Object platformLocationReference) {
     Objects.requireNonNull(definition, "definition");
-    long runningInstances =
-        context.repository().findAll().stream()
-            .filter(instance -> instance.state() == EventLifecycleState.RUNNING)
-            .count();
-    if (runningInstances >= MAX_RUNNING_INSTANCES) {
-      throw new IllegalStateException(
-          "Refusing to start event: maximum of " + MAX_RUNNING_INSTANCES + " running instances");
-    }
-
     EventInstanceId id = EventInstanceId.generate();
+    synchronized (startCapacityLock) {
+      long runningInstances =
+          context.repository().findAll().stream()
+              .filter(instance -> instance.state() == EventLifecycleState.RUNNING)
+              .count();
+      if (runningInstances + inFlightStarts >= MAX_RUNNING_INSTANCES) {
+        throw new IllegalStateException(
+            "Refusing to start event: maximum of " + MAX_RUNNING_INSTANCES + " running instances");
+      }
+      inFlightStarts++;
+    }
     context.putDefinitionSnapshot(id, definition);
     EventInstance created = EventInstance.create(id, definition.id());
 
@@ -107,6 +111,9 @@ final class EventLifecycleManager {
             })
         .whenComplete(
             (started, failure) -> {
+              synchronized (startCapacityLock) {
+                inFlightStarts = Math.max(0, inFlightStarts - 1);
+              }
               if (failure != null) {
                 context.removeObservedActionCompletions(id);
                 context.stateStore().remove(id);

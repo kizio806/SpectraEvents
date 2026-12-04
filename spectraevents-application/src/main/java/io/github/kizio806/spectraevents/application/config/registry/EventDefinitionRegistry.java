@@ -30,7 +30,8 @@ public final class EventDefinitionRegistry {
   /**
    * Registers a compiled definition together with the source declaration used for safe overrides.
    */
-  public void register(EventDefinition definition, String sourceFile, EventSpec sourceSpec) {
+  public synchronized void register(
+      EventDefinition definition, String sourceFile, EventSpec sourceSpec) {
     Objects.requireNonNull(definition, "definition");
     Objects.requireNonNull(sourceFile, "sourceFile");
 
@@ -49,12 +50,12 @@ public final class EventDefinitionRegistry {
    * @param definition compiled event definition
    * @param sourceFile authoring source path or name
    */
-  public void registerOrUpdate(EventDefinition definition, String sourceFile) {
+  public synchronized void registerOrUpdate(EventDefinition definition, String sourceFile) {
     registerOrUpdate(definition, sourceFile, null);
   }
 
   /** Updates a definition while retaining its parsed YAML parameter declaration. */
-  public void registerOrUpdate(
+  public synchronized void registerOrUpdate(
       EventDefinition definition, String sourceFile, EventSpec sourceSpec) {
     Objects.requireNonNull(definition, "definition");
     Objects.requireNonNull(sourceFile, "sourceFile");
@@ -74,12 +75,12 @@ public final class EventDefinitionRegistry {
   }
 
   /** Removes definitions whose source files no longer exist after a disk reload. */
-  public void retainSources(Set<String> sourceFiles) {
+  public synchronized void retainSources(Set<String> sourceFiles) {
     Objects.requireNonNull(sourceFiles, "sourceFiles");
     definitions.entrySet().removeIf(entry -> !sourceFiles.contains(entry.getValue().sourceFile()));
   }
 
-  public Optional<RegisteredEventDefinition> get(EventDefinitionId id) {
+  public synchronized Optional<RegisteredEventDefinition> get(EventDefinitionId id) {
     Objects.requireNonNull(id, "id");
     return Optional.ofNullable(definitions.get(id));
   }
@@ -92,19 +93,20 @@ public final class EventDefinitionRegistry {
    */
   public Optional<RegisteredEventDefinition> findById(String id) {
     Objects.requireNonNull(id, "id");
-    return get(new EventDefinitionId(id));
+    String canonical = "boss-portal".equals(id) ? "boss_portal" : id;
+    return get(new EventDefinitionId(canonical));
   }
 
-  public Collection<RegisteredEventDefinition> getAll() {
+  public synchronized Collection<RegisteredEventDefinition> getAll() {
     return List.copyOf(definitions.values());
   }
 
   /** Removes all registered definitions. Used when reloading configuration. */
-  public void clear() {
+  public synchronized void clear() {
     definitions.clear();
   }
 
-  public boolean isEmpty() {
+  public synchronized boolean isEmpty() {
     return definitions.isEmpty();
   }
 }

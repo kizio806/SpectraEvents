@@ -20,9 +20,9 @@ public final class SpigotModelCommandHandler implements SpigotSubcommandHandler 
 
   @Override
   public void execute(CommandSender sender, String[] arguments) {
-    helper.require(sender, "spectraevents.models");
+    helper.require(sender, "spectraevents.admin.model.list");
     var all = modelRegistry.all();
-    helper.send(sender, "command.models.title", Map.of("count", all.size()));
+    helper.send(sender, "command.models.list-title", Map.of("count", all.size()));
     for (var model : all) {
       helper.send(
           sender,
@@ -32,7 +32,7 @@ public final class SpigotModelCommandHandler implements SpigotSubcommandHandler 
               model.id().value(),
               "parts",
               model.parts().size(),
-              "interactions",
+              "hitboxes",
               model.interactions().size()));
     }
   }

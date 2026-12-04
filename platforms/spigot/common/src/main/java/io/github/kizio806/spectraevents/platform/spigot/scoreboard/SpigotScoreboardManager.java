@@ -17,10 +17,26 @@ import org.bukkit.scoreboard.Scoreboard;
 /** Manages Bukkit Scoreboards for active SpectraEvents instances on the Spigot platform. */
 public final class SpigotScoreboardManager {
 
+  /** Renders a Scoreboard template with full instance and runtime state context. */
+  @FunctionalInterface
+  public interface TemplateRenderer {
+    String render(String template, EventInstance instance, EventRuntimeState state);
+  }
+
   private final Map<EventInstanceId, Scoreboard> scoreboards = new ConcurrentHashMap<>();
-  private final BiFunction<String, EventInstance, String> templateRenderer;
+  private final TemplateRenderer templateRenderer;
 
   public SpigotScoreboardManager(BiFunction<String, EventInstance, String> templateRenderer) {
+    this(adapt(templateRenderer));
+  }
+
+  private static TemplateRenderer adapt(
+      BiFunction<String, EventInstance, String> templateRenderer) {
+    Objects.requireNonNull(templateRenderer, "templateRenderer");
+    return (tmpl, inst, ignored) -> templateRenderer.apply(tmpl, inst);
+  }
+
+  public SpigotScoreboardManager(TemplateRenderer templateRenderer) {
     this.templateRenderer = Objects.requireNonNull(templateRenderer, "templateRenderer");
   }
 
@@ -30,7 +46,7 @@ public final class SpigotScoreboardManager {
     Objects.requireNonNull(state, "state");
 
     Scoreboard board = scoreboardManager().getNewScoreboard();
-    String renderedTitle = templateRenderer.apply(title, instance);
+    String renderedTitle = templateRenderer.render(title, instance, state);
     Objective obj =
         io.github.kizio806.spectraevents.platform.bukkit.compat.BukkitPlatformBridge
             .registerNewObjective(
@@ -45,7 +61,7 @@ public final class SpigotScoreboardManager {
     for (int i = 0; i < safeLines.size(); i++) {
       String line = safeLines.get(i);
       int score = safeLines.size() - i;
-      obj.getScore(templateRenderer.apply(line, instance)).setScore(score);
+      obj.getScore(templateRenderer.render(line, instance, state)).setScore(score);
     }
 
     scoreboards.put(instance.id(), board);
@@ -74,7 +90,7 @@ public final class SpigotScoreboardManager {
         for (int i = 0; i < safeLines.size(); i++) {
           String line = safeLines.get(i);
           int score = safeLines.size() - i;
-          obj.getScore(templateRenderer.apply(line, instance)).setScore(score);
+          obj.getScore(templateRenderer.render(line, instance, state)).setScore(score);
         }
       }
     }
@@ -83,6 +99,10 @@ public final class SpigotScoreboardManager {
   public void removeScoreboard(EventInstanceId instanceId) {
     Scoreboard board = scoreboards.remove(instanceId);
     if (board != null) {
+      Objective obj = board.getObjective(DisplaySlot.SIDEBAR);
+      if (obj != null) {
+        obj.unregister();
+      }
       org.bukkit.scoreboard.ScoreboardManager manager = Bukkit.getScoreboardManager();
       if (manager != null) {
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -106,8 +126,12 @@ public final class SpigotScoreboardManager {
 
   public void shutdown() {
     org.bukkit.scoreboard.ScoreboardManager manager = Bukkit.getScoreboardManager();
-    if (manager != null) {
-      for (Scoreboard board : scoreboards.values()) {
+    for (Scoreboard board : scoreboards.values()) {
+      Objective obj = board.getObjective(DisplaySlot.SIDEBAR);
+      if (obj != null) {
+        obj.unregister();
+      }
+      if (manager != null) {
         for (Player player : Bukkit.getOnlinePlayers()) {
           if (player.getScoreboard().equals(board)) {
             player.setScoreboard(manager.getMainScoreboard());

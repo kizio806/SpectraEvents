@@ -88,7 +88,7 @@ public class AnimationCompiler {
         parseRecoveryPolicy(spec.getRecovery(), "recovery", diagnostics);
 
     // 3. Compile Tracks
-    Map<AnimationTarget, List<?>> rawTrackMap = new HashMap<>();
+    Map<AnimationTarget, List<Object>> rawTrackMap = new HashMap<>();
     List<CompiledTrack> compiledTracks = new ArrayList<>();
 
     if (spec.getTracks() != null) {
@@ -134,7 +134,7 @@ public class AnimationCompiler {
                   durationTime,
                   "tracks." + targetStr + ".translation",
                   diagnostics);
-          rawTrackMap.put(target, kfs);
+          rawTrackMap.computeIfAbsent(target, ignored -> new ArrayList<>()).addAll(kfs);
           compiledTracks.add(compileTranslationTrack(target, kfs));
         }
 
@@ -146,7 +146,7 @@ public class AnimationCompiler {
                   durationTime,
                   "tracks." + targetStr + ".rotation",
                   diagnostics);
-          rawTrackMap.put(target, kfs);
+          rawTrackMap.computeIfAbsent(target, ignored -> new ArrayList<>()).addAll(kfs);
           compiledTracks.add(compileRotationTrack(target, kfs));
         }
 
@@ -158,7 +158,7 @@ public class AnimationCompiler {
                   durationTime,
                   "tracks." + targetStr + ".scale",
                   diagnostics);
-          rawTrackMap.put(target, kfs);
+          rawTrackMap.computeIfAbsent(target, ignored -> new ArrayList<>()).addAll(kfs);
           compiledTracks.add(compileScaleTrack(target, kfs));
         }
       }
@@ -237,7 +237,7 @@ public class AnimationCompiler {
             AnimationDuration.of(durationTime),
             loopMode,
             loopCount,
-            rawTrackMap,
+            new HashMap<>(rawTrackMap),
             compiledCues,
             recoveryPolicy);
 

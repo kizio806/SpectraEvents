@@ -11,7 +11,6 @@ import io.github.kizio806.spectraevents.application.config.spec.TransitionSpec;
 import io.github.kizio806.spectraevents.application.config.spec.TriggerSpec;
 import io.github.kizio806.spectraevents.application.config.validation.ValidationDiagnostic;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -46,15 +45,15 @@ public class EventSpecYamlParser {
           "targetPhase",
           "target_phase");
 
-  private final Yaml yaml;
+  public EventSpecYamlParser() {}
 
-  public EventSpecYamlParser() {
+  private static Yaml createYaml() {
     LoaderOptions options = new LoaderOptions();
     options.setAllowDuplicateKeys(false);
     options.setMaxAliasesForCollections(50);
     options.setNestingDepthLimit(64);
     options.setCodePointLimit(1_000_000);
-    this.yaml = new Yaml(new SafeConstructor(options));
+    return new Yaml(new SafeConstructor(options));
   }
 
   public EventSpec parse(String yamlContent, String sourceFile) {
@@ -62,7 +61,7 @@ public class EventSpecYamlParser {
     Object loaded;
 
     try {
-      loaded = yaml.load(yamlContent);
+      loaded = createYaml().load(yamlContent);
     } catch (YAMLException e) {
       diagnostics.add(
           new ValidationDiagnostic(
@@ -105,7 +104,7 @@ public class EventSpecYamlParser {
     String id = getString(rootMap, "id", "id", diagnostics);
     String initialPhase = getString(rootMap, "initial-phase", "initial-phase", diagnostics);
 
-    Map<String, PhaseSpec> phases = new HashMap<>();
+    Map<String, PhaseSpec> phases = new LinkedHashMap<>();
     Object phasesObj = rootMap.get("phases");
     if (phasesObj instanceof Map<?, ?> phasesMap) {
       rejectOversized(phasesMap.size(), MAX_PHASES, "phases", "phase definitions", diagnostics);
@@ -162,12 +161,7 @@ public class EventSpecYamlParser {
               decimal(parameterMap.get("max"), "parameters." + name + ".max");
           java.math.BigDecimal step =
               decimal(parameterMap.get("step"), "parameters." + name + ".step");
-          boolean guiEditable =
-              Boolean.parseBoolean(
-                  String.valueOf(
-                      parameterMap.containsKey("gui-editable")
-                          ? parameterMap.get("gui-editable")
-                          : false));
+          boolean guiEditable = parseStrictBoolean(parameterMap.get("gui-editable"));
           parameters.put(
               name,
               new EventParameterSpec(
@@ -468,7 +462,7 @@ public class EventSpecYamlParser {
 
   private Map<String, Object> getParameters(
       Map<?, ?> map, String path, List<ValidationDiagnostic> diagnostics) {
-    Map<String, Object> result = new HashMap<>();
+    Map<String, Object> result = new LinkedHashMap<>();
     Object params = map.get("parameters");
     if (params instanceof Map<?, ?> pMap) {
       for (Map.Entry<?, ?> entry : pMap.entrySet()) {
@@ -484,5 +478,22 @@ public class EventSpecYamlParser {
       }
     }
     return result;
+  }
+
+  private static boolean parseStrictBoolean(Object raw) {
+    if (raw == null) {
+      return false;
+    }
+    if (raw instanceof Boolean b) {
+      return b;
+    }
+    String text = String.valueOf(raw).trim().toLowerCase(java.util.Locale.ROOT);
+    if ("true".equals(text)) {
+      return true;
+    }
+    if ("false".equals(text)) {
+      return false;
+    }
+    throw new IllegalArgumentException("gui-editable must be a boolean, got: " + raw);
   }
 }

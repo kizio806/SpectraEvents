@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.kizio806.spectraevents.application.SpectraEventsApplication;
+import io.github.kizio806.spectraevents.application.template.OfficialEventBundles;
 import io.github.kizio806.spectraevents.application.template.SpectraBundleInstaller;
 import io.github.kizio806.spectraevents.platform.bukkit.concurrent.AsyncFutures;
 import io.github.kizio806.spectraevents.platform.bukkit.config.BukkitDefinitionConfigBootstrap;
@@ -24,7 +25,7 @@ import org.bukkit.plugin.Plugin;
 
 /** Installs bundled event templates without requiring filesystem copy steps from an operator. */
 final class TemplateCommandHandler {
-  private static final List<String> BUNDLED_TEMPLATES = List.of("metin");
+  private static final List<String> BUNDLED_TEMPLATES = OfficialEventBundles.ids();
 
   private final Plugin plugin;
   private final SpectraEventsApplication application;
@@ -73,7 +74,9 @@ final class TemplateCommandHandler {
     context
         .getSource()
         .getSender()
-        .sendMessage(Component.text("Bundled templates: metin", NamedTextColor.AQUA));
+        .sendMessage(
+            Component.text(
+                "Bundled templates: " + String.join(", ", BUNDLED_TEMPLATES), NamedTextColor.AQUA));
     return 1;
   }
 

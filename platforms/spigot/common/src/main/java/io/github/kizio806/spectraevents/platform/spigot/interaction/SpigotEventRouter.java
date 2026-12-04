@@ -3,6 +3,7 @@ package io.github.kizio806.spectraevents.platform.spigot.interaction;
 import io.github.kizio806.spectraevents.application.config.compiled.ConfiguredTriggerDefinition;
 import io.github.kizio806.spectraevents.application.execution.EventExecutionEngine;
 import io.github.kizio806.spectraevents.application.execution.ExecutionContext;
+import io.github.kizio806.spectraevents.application.model.runtime.ResourceRole;
 import io.github.kizio806.spectraevents.application.service.EventOrchestrationService;
 import io.github.kizio806.spectraevents.core.event.execution.trigger.CoreTriggers.CombatDamageTrigger;
 import io.github.kizio806.spectraevents.core.event.runtime.EventInstanceId;
@@ -49,18 +50,30 @@ public final class SpigotEventRouter implements Listener {
     if (instanceId == null) {
       return false;
     }
+    boolean hitbox = isInteractionHitbox(entity);
     try {
       orchestrationService.getEventInfo(instanceId.toString());
       executionEngine.recordExternalContribution(instanceId, player.getUniqueId(), finalDamage);
-      boolean handled =
-          executionEngine.evaluateTrigger(
-              instanceId,
-              new CombatDamageTrigger(),
-              ExecutionContext.withCombatDamage(player, player.getUniqueId(), finalDamage));
-      return handled || handleInteraction(player, entity);
+      executionEngine.evaluateTrigger(
+          instanceId,
+          new CombatDamageTrigger(),
+          ExecutionContext.withCombatDamage(player, player.getUniqueId(), finalDamage));
+      if (hitbox) {
+        handleInteraction(player, entity);
+        return true;
+      }
+      return false;
     } catch (IllegalArgumentException ignored) {
-      return true;
+      return hitbox;
     }
+  }
+
+  private static boolean isInteractionHitbox(Entity entity) {
+    String role =
+        entity
+            .getPersistentDataContainer()
+            .get(BukkitPdcKeys.RESOURCE_ROLE, PersistentDataType.STRING);
+    return ResourceRole.INTERACTION_HITBOX.name().equals(role);
   }
 
   @EventHandler(ignoreCancelled = true)

@@ -229,6 +229,17 @@ public class EventDefinitionCompiler {
       values.put(override.getKey(), validateParameter(declaration, override.getValue()));
     }
 
+    if (source.phases() == null || source.phases().isEmpty()) {
+      throw new EventDefinitionCompilerException(
+          "Failed to compile EventDefinition",
+          List.of(
+              new ValidationDiagnostic(
+                  ValidationDiagnostic.Severity.ERROR,
+                  "SE-DEF-004",
+                  "phases",
+                  "At least one phase must be defined")));
+    }
+
     Map<String, PhaseSpec> phases = new LinkedHashMap<>();
     for (Map.Entry<String, PhaseSpec> entry : source.phases().entrySet()) {
       PhaseSpec phase = entry.getValue();
@@ -351,12 +362,13 @@ public class EventDefinitionCompiler {
               yield Boolean.valueOf(value);
             }
           };
-      if (declaration.minimum() != null) {
+      if (declaration.minimum() != null || declaration.maximum() != null) {
         java.math.BigDecimal numeric = numericValue(declaration.type(), typed);
-        if (numeric.compareTo(declaration.minimum()) < 0
-            || numeric.compareTo(declaration.maximum()) > 0) {
-          throw new IllegalArgumentException(
-              "must be between " + declaration.minimum() + " and " + declaration.maximum());
+        if (declaration.minimum() != null && numeric.compareTo(declaration.minimum()) < 0) {
+          throw new IllegalArgumentException("must be >= " + declaration.minimum());
+        }
+        if (declaration.maximum() != null && numeric.compareTo(declaration.maximum()) > 0) {
+          throw new IllegalArgumentException("must be <= " + declaration.maximum());
         }
       }
       return typed;
@@ -707,11 +719,12 @@ public class EventDefinitionCompiler {
         return new CoreTriggers.HealthDepletedTrigger();
       }
       case "wave_cleared" -> {
-        String waveId = String.valueOf(params.getOrDefault("wave-id", params.get("wave_id")));
-        if (waveId.equals("null") || waveId.isBlank()) {
+        Object rawWaveId =
+            params.containsKey("wave-id") ? params.get("wave-id") : params.get("wave_id");
+        if (rawWaveId == null || String.valueOf(rawWaveId).isBlank()) {
           throw new IllegalArgumentException("wave_cleared requires wave-id");
         }
-        return new CoreTriggers.WaveClearedTrigger(waveId);
+        return new CoreTriggers.WaveClearedTrigger(String.valueOf(rawWaveId));
       }
       case "hits_reached" -> {
         return new CoreTriggers.HitsReachedTrigger();

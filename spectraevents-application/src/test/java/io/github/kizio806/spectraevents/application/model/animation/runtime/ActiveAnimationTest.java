@@ -129,6 +129,8 @@ class ActiveAnimationTest {
 
     assertThrows(IllegalArgumentException.class, () -> anim.setSpeed(0.0f));
     assertThrows(IllegalArgumentException.class, () -> anim.setSpeed(-1.0f));
+    assertThrows(IllegalArgumentException.class, () -> anim.setSpeed(Float.NaN));
+    assertThrows(IllegalArgumentException.class, () -> anim.setSpeed(Float.POSITIVE_INFINITY));
 
     anim.setState(PlaybackState.PAUSED);
     assertEquals(PlaybackState.PAUSED, anim.state());
@@ -242,5 +244,69 @@ class ActiveAnimationTest {
 
     assertTrue(anim.tryStop());
     assertEquals(PlaybackState.STOPPED, anim.state());
+  }
+
+  @Test
+  void testPingPongReversalAndLoopWrapCues() {
+    List<AnimationCueReached> pingPongCues = new ArrayList<>();
+    ActiveAnimation pingPong =
+        new ActiveAnimation(
+            AnimationPlaybackId.random(),
+            handle,
+            compiledAnim,
+            1.0f,
+            LoopMode.PING_PONG,
+            2,
+            RecoveryPolicy.STOP,
+            pingPongCues::add);
+
+    // 1000ms duration: advance 1200ms -> hits end, reverses to 800ms
+    assertFalse(pingPong.advanceTime(1_200_000_000L));
+    assertEquals(AnimationTime.fromMillis(800), pingPong.currentTime());
+    assertEquals(1, pingPongCues.size());
+
+    // Advance 900ms while reversed -> reaches 0, completes maxLoops=1
+    assertTrue(pingPong.advanceTime(900_000_000L));
+    assertEquals(PlaybackState.COMPLETED, pingPong.state());
+
+    // Loop mode wrap fires cues in [0, overflow] after wrapping
+    List<AnimationCueReached> loopCues = new ArrayList<>();
+    ActiveAnimation loop =
+        new ActiveAnimation(
+            AnimationPlaybackId.random(),
+            handle,
+            compiledAnim,
+            1.0f,
+            LoopMode.LOOP,
+            2,
+            RecoveryPolicy.STOP,
+            loopCues::add);
+    loop.advanceTime(1_600_000_000L);
+    assertEquals(2, loopCues.size());
+  }
+
+  @Test
+  void testInfinitePingPongBounceAndZeroStepGuards() {
+    ActiveAnimation infinitePingPong =
+        new ActiveAnimation(
+            AnimationPlaybackId.random(),
+            handle,
+            compiledAnim,
+            1.0f,
+            LoopMode.PING_PONG,
+            0,
+            RecoveryPolicy.STOP,
+            null);
+
+    assertFalse(infinitePingPong.advanceTime(0L));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        IllegalArgumentException.class, () -> infinitePingPong.advanceTime(-100L));
+    // 1000ms duration: 1200ms -> reverses to 800ms, then 1000ms -> bounces at 0 back to 200ms
+    assertFalse(infinitePingPong.advanceTime(1_200_000_000L));
+    assertFalse(infinitePingPong.advanceTime(1_000_000_000L));
+    assertEquals(AnimationTime.fromMillis(200), infinitePingPong.currentTime());
+    assertTrue(infinitePingPong.tryStop());
+    assertFalse(infinitePingPong.tryStop());
+    assertFalse(infinitePingPong.advanceTime(100_000_000L));
   }
 }

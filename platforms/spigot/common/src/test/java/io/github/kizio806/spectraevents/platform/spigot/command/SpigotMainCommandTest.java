@@ -265,6 +265,7 @@ class SpigotMainCommandTest {
             console, dummyBukkitCommand, "spectraevents", new String[] {"admin"}));
 
     Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "AdminUser");
+    MockBukkitSetup.grantPermission(player.getUniqueId(), "spectraevents.admin");
     // Admin from player opens menu
     assertTrue(
         mainCommand.onCommand(player, dummyBukkitCommand, "spectraevents", new String[] {"admin"}));

@@ -34,7 +34,18 @@ class SpigotBossBarManagerTest {
 
   @Test
   void rejectsNullTemplateRenderer() {
-    assertThrows(NullPointerException.class, () -> new SpigotBossBarManager(null));
+    assertThrows(
+        NullPointerException.class,
+        () -> new SpigotBossBarManager((SpigotBossBarManager.TemplateRenderer) null));
+    assertThrows(
+        NullPointerException.class,
+        () ->
+            new SpigotBossBarManager(
+                (java.util.function.BiFunction<
+                        String,
+                        io.github.kizio806.spectraevents.core.event.runtime.EventInstance,
+                        String>)
+                    null));
   }
 
   @Test

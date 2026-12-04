@@ -194,7 +194,7 @@ class InternalActionExecutor {
       }
       if (!state.tryAcceptCombatDamage(
           context.actorId(), applyCombatDamage.cooldown().toMillis())) {
-        return CompletableFuture.completedFuture(true);
+        return CompletableFuture.completedFuture(false);
       }
       int requested =
           Math.max(
@@ -205,13 +205,14 @@ class InternalActionExecutor {
     }
 
     if (action instanceof CoreActions.IncrementHitsAction incrementHits) {
-      if (state.hitCounter() != null) {
+      EventRuntimeState.HitIncrementResult hitResult =
+          state.incrementHitsAtomically(incrementHits.amount());
+      if (hitResult != null) {
         if (context != null) {
           state.recordParticipant(context.actorId());
         }
-        HitCounter previous = state.hitCounter();
-        HitCounter updated =
-            state.updateHitCounter(counter -> counter.addHits(incrementHits.amount()));
+        HitCounter previous = hitResult.previous();
+        HitCounter updated = hitResult.updated();
         repository.saveState(state);
         emitHitPercentThresholds(instance, previous, updated, context);
         if (!previous.isReached() && updated.isReached()) {
@@ -270,21 +271,15 @@ class InternalActionExecutor {
       int requestedDamage,
       int healthFloorPercent,
       ExecutionContext context) {
-    if (requestedDamage < 1 || state.health().isEmpty()) {
+    EventRuntimeState.DamageApplication application =
+        state.applyClampedDamage(requestedDamage, healthFloorPercent);
+    if (application == null) {
       return;
     }
-    Health oldHealth = state.health().orElseThrow();
-    int floor = (int) Math.ceil(oldHealth.max() * (healthFloorPercent / 100.0d));
-    int appliedDamage = Math.min(requestedDamage, Math.max(0, oldHealth.current() - floor));
-    if (appliedDamage < 1) {
-      return;
-    }
-    Health updated = state.updateHealth(h -> h.damage(appliedDamage));
+    Health oldHealth = application.previous();
+    Health updated = application.updated();
     if (context != null && context.actorId() != null) {
-      state.recordDamage(context.actorId(), appliedDamage);
-    }
-    if (updated == null) {
-      return;
+      state.recordDamage(context.actorId(), application.appliedDamage());
     }
 
     EventDefinition definition = engine.definitionForInstance(instance);

@@ -247,15 +247,19 @@ class SingleWriterPersistenceExecutorTest {
 
   @Test
   void testShutdownThrowsWhenCallerThreadIsInterrupted() throws Exception {
+    java.util.concurrent.atomic.AtomicBoolean released =
+        new java.util.concurrent.atomic.AtomicBoolean(false);
     CountDownLatch blockLatch = new CountDownLatch(1);
     CountDownLatch startedLatch = new CountDownLatch(1);
     executor.enqueue(
         () -> {
           startedLatch.countDown();
-          try {
-            blockLatch.await();
-          } catch (InterruptedException ignored) {
-            // Worker thread interrupted during shutdown as expected
+          while (!released.get()) {
+            try {
+              blockLatch.await();
+            } catch (InterruptedException ignored) {
+              // Keep worker alive until caller-side join() observes the caller interrupt
+            }
           }
         });
     try {
@@ -265,6 +269,7 @@ class SingleWriterPersistenceExecutorTest {
           assertThrows(IllegalStateException.class, () -> executor.shutdown());
       assertTrue(ex.getMessage().contains("Interrupted while draining persistence writes"));
     } finally {
+      released.set(true);
       blockLatch.countDown();
       Thread.interrupted(); // Clear interrupted status for JUnit thread
     }

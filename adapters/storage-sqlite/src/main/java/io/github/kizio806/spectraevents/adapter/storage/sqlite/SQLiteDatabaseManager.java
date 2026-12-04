@@ -219,10 +219,37 @@ public final class SQLiteDatabaseManager implements Closeable {
           "CREATE TABLE IF NOT EXISTS spectra_participants (instance_id TEXT NOT NULL, player_uuid TEXT NOT NULL, PRIMARY KEY (instance_id, player_uuid));");
       stmt.executeUpdate("INSERT OR REPLACE INTO spectra_schema_version (version) VALUES (9);");
     }
+
+    final int v10 = 10;
+    if (currentVer < v10) {
+      stmt.execute(
+          """
+          CREATE TABLE IF NOT EXISTS spectra_timer_deadlines (
+            instance_id TEXT NOT NULL,
+            timer_key TEXT NOT NULL,
+            deadline INTEGER NOT NULL,
+            PRIMARY KEY (instance_id, timer_key)
+          );
+          """);
+      stmt.execute(
+          """
+          INSERT OR IGNORE INTO spectra_timer_deadlines (instance_id, timer_key, deadline)
+          SELECT instance_id, '0', timer_deadline
+          FROM spectra_instance_state
+          WHERE timer_deadline IS NOT NULL AND timer_deadline > 0;
+          """);
+      stmt.executeUpdate("INSERT OR REPLACE INTO spectra_schema_version (version) VALUES (10);");
+    }
   }
 
   public Connection getConnection() throws SQLException {
-    return DriverManager.getConnection(jdbcUrl);
+    Connection connection = DriverManager.getConnection(jdbcUrl);
+    try (Statement stmt = connection.createStatement()) {
+      stmt.execute("PRAGMA foreign_keys=ON;");
+      stmt.execute("PRAGMA busy_timeout=5000;");
+      stmt.execute("PRAGMA synchronous=NORMAL;");
+    }
+    return connection;
   }
 
   public Connection writerConnection() {

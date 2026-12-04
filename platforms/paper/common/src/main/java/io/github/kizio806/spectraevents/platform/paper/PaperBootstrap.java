@@ -11,6 +11,7 @@ import io.github.kizio806.spectraevents.application.model.animation.runtime.Mode
 import io.github.kizio806.spectraevents.application.update.UpdateService;
 import io.github.kizio806.spectraevents.platform.bukkit.asset.delivery.BukkitResourcePackDeliveryBootstrap;
 import io.github.kizio806.spectraevents.platform.bukkit.common.BukkitLifecycleReporter;
+import io.github.kizio806.spectraevents.platform.bukkit.concurrent.AsyncFutures;
 import io.github.kizio806.spectraevents.platform.bukkit.config.BukkitDefinitionConfigBootstrap;
 import io.github.kizio806.spectraevents.platform.bukkit.config.BukkitEventSettingsStore;
 import io.github.kizio806.spectraevents.platform.bukkit.gui.AdminGuiController;
@@ -71,16 +72,16 @@ public final class PaperBootstrap implements BukkitBootstrapLifecycle {
     BukkitIntegrationManager integrationManager = new BukkitIntegrationManager(integrationRegistry);
     integrationManager.detectAll();
 
-    renderer = new PaperModelRenderer(plugin);
+    renderer =
+        new PaperModelRenderer(
+            plugin,
+            io.github.kizio806.spectraevents.platform.bukkit.lifecycle.BukkitBootstrapSupport
+                .defaultCustomItemProvider());
     cleaner = new PaperResourceCleaner(renderer, eventTaskScheduler);
 
-    DataDirectoryLayout dataLayout;
-    try {
-      dataLayout = DataDirectoryLayout.prepare(plugin.getDataFolder().toPath());
-    } catch (IOException exception) {
-      throw new IllegalStateException(
-          "Could not prepare the SpectraEvents data directory", exception);
-    }
+    DataDirectoryLayout dataLayout =
+        io.github.kizio806.spectraevents.platform.bukkit.lifecycle.BukkitBootstrapSupport
+            .prepareDataDirectory(plugin.getDataFolder().toPath());
     eventSettingsStore = new BukkitEventSettingsStore(plugin);
     LocaleCatalog locales;
     try {
@@ -148,7 +149,7 @@ public final class PaperBootstrap implements BukkitBootstrapLifecycle {
             application.modelRuntimeService(), application.animationRuntimeService()));
 
     extractBundledTemplates();
-    assetPipelineService.buildAssetsAsync().join();
+    AsyncFutures.discard(assetPipelineService.buildAssetsAsync());
 
     definitionConfigBootstrap =
         new BukkitDefinitionConfigBootstrap(plugin, application.definitionLoader());
@@ -222,6 +223,7 @@ public final class PaperBootstrap implements BukkitBootstrapLifecycle {
         new AdminGuiController(
             application.definitionRegistry(),
             sqliteRepository,
+            application.stateStore(),
             integrationRegistry,
             updateService,
             application.orchestrationService(),
@@ -244,7 +246,9 @@ public final class PaperBootstrap implements BukkitBootstrapLifecycle {
                 plugin,
                 sqliteRepository,
                 application.executionEngine(),
-                (player, task) -> player.getScheduler().execute(plugin, task, null, 1)),
+                (player, task) -> player.getScheduler().execute(plugin, task, null, 1),
+                (entity, task) -> entity.getScheduler().execute(plugin, task, null, 1),
+                actionAdapter.itemProviders()),
             plugin);
     org.bukkit.Bukkit.getPluginManager().registerEvents(entityDeathRouter, plugin);
     org.bukkit.Bukkit.getPluginManager().registerEvents(actionAdapter.bossBarManager(), plugin);
@@ -328,9 +332,15 @@ public final class PaperBootstrap implements BukkitBootstrapLifecycle {
   }
 
   private void extractBundledTemplates() {
-    Path target = plugin.getDataFolder().toPath().resolve("templates").resolve("metin.spectra.zip");
-    if (!java.nio.file.Files.exists(target)) {
-      plugin.saveResource("templates/metin.spectra.zip", false);
+    for (String id :
+        io.github.kizio806.spectraevents.application.template.OfficialEventBundles.ids()) {
+      String resourcePath =
+          io.github.kizio806.spectraevents.application.template.OfficialEventBundles.resourcePath(
+              id);
+      Path target = plugin.getDataFolder().toPath().resolve(resourcePath);
+      if (!java.nio.file.Files.exists(target)) {
+        plugin.saveResource(resourcePath, false);
+      }
     }
   }
 }

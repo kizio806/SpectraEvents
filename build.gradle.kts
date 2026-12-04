@@ -34,7 +34,7 @@ configure<SpotlessExtension> {
     }
     format("markdown") {
         target("**/*.md")
-        targetExclude("**/build/**", "**/.gradle/**")
+        targetExclude("**/build/**", "**/.gradle/**", "server/**", ".agents/teamwork/**")
         trimTrailingWhitespace()
         endWithNewline()
     }
@@ -59,6 +59,7 @@ val platformIndependentProjects =
         project(":adapters:storage-sqlite"),
         project(":adapters:update-http"),
         project(":adapters:assets-blockbench"),
+        project(":adapters:assets-delivery"),
     )
 
 val verifyPlatformBoundaries =
@@ -73,7 +74,16 @@ val verifyPlatformBoundaries =
         inputs.files(sourceTrees)
 
         doLast {
-            val forbiddenPrefixes = listOf("org.bukkit", "io.papermc.paper", "net.minecraft", "org.spongepowered")
+            val forbiddenPrefixes =
+                listOf(
+                    "org.bukkit",
+                    "org.spigotmc",
+                    "net.md_5.bungee",
+                    "io.papermc.paper",
+                    "com.destroystokyo.paper",
+                    "net.minecraft",
+                    "org.spongepowered",
+                )
             val violations = mutableListOf<String>()
 
             platformIndependentProjects.forEach { independentProject ->

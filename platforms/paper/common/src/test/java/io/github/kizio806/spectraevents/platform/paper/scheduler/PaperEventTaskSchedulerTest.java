@@ -105,6 +105,15 @@ class PaperEventTaskSchedulerTest {
                                   if ("getExecutionState".equals(tm.getName())) {
                                     return ScheduledTask.ExecutionState.FINISHED;
                                   }
+                                  if ("equals".equals(tm.getName())) {
+                                    if (ta == null || ta.length != 1) {
+                                      return false;
+                                    }
+                                    java.util.IdentityHashMap<Object, Boolean> identity =
+                                        new java.util.IdentityHashMap<>(1);
+                                    identity.put(tp, Boolean.TRUE);
+                                    return identity.containsKey(ta[0]);
+                                  }
                                   return null;
                                 });
                     for (Object arg : args) {

@@ -203,7 +203,7 @@ command:
     help-location-command: " /spectraevents location <set|list|remove> - Gestionar ubicaciones"
     help-doctor-command: " /spectraevents doctor - Ejecutar diagnóstico"
     help-update-command: " /spectraevents update <check|info> - Buscar actualizaciones"
-    version: "SpectraEvents 1.0.0-SNAPSHOT (base beta)"
+    version: "SpectraEvents %version%"
     status: "[Estado de SpectraEvents] Eventos activos: %events% | Definiciones registradas: %definitions%"
     gui-player-only: "El panel de administración solo puede abrirlo un jugador dentro del juego."
   doctor:
@@ -243,6 +243,7 @@ command:
     removed: "Ubicación del evento eliminada."
     remove-failed: "La ubicación no se eliminó: %reason%"
   assets:
+    usage: "Uso: /spectraevents assets <build>"
     unavailable: "La canalización de recursos no está configurada en este servidor."
     build-started: "Iniciando compilación de la canalización de recursos..."
     build-complete: "La compilación de la canalización de recursos se completó correctamente."
@@ -308,6 +309,7 @@ command:
     entry: " - %name%: "
     details: " (%details%)"
   update:
+    usage: "Uso: /spectraevents update <check>"
     checking: "Comprobando actualizaciones de SpectraEvents..."
     available: "Actualización disponible: %current% → %latest%"
     current: "SpectraEvents está actualizado (%version%)"

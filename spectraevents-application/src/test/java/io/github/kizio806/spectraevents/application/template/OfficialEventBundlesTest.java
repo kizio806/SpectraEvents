@@ -20,4 +20,20 @@ class OfficialEventBundlesTest {
     assertThrows(
         IllegalArgumentException.class, () -> OfficialEventBundles.resourcePath("unknown"));
   }
+
+  @Test
+  void allFiveOfficialBundlesArePackagedAndInstallCleanly(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws java.io.IOException {
+    SpectraBundleInstaller installer = new SpectraBundleInstaller(tempDir, "1.0.0+mc26.x");
+    for (String id : OfficialEventBundles.ids()) {
+      String resourcePath = OfficialEventBundles.resourcePath(id);
+      java.nio.file.Path archive = tempDir.resolve(id + ".spectra.zip");
+      try (var in = OfficialEventBundles.class.getClassLoader().getResourceAsStream(resourcePath)) {
+        org.junit.jupiter.api.Assertions.assertNotNull(in, "Missing resource: " + resourcePath);
+        java.nio.file.Files.copy(in, archive);
+      }
+      var result = installer.install(archive);
+      assertEquals(id, result.id());
+    }
+  }
 }

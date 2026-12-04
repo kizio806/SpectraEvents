@@ -6,7 +6,8 @@ import java.util.Objects;
  * Represents a structured diagnostic message emitted during configuration validation or
  * compilation.
  */
-public record ValidationDiagnostic(Severity severity, String code, String path, String message) {
+public record ValidationDiagnostic(Severity severity, String code, String path, String message)
+    implements java.io.Serializable {
   public ValidationDiagnostic {
     Objects.requireNonNull(severity, "severity");
     Objects.requireNonNull(code, "code");

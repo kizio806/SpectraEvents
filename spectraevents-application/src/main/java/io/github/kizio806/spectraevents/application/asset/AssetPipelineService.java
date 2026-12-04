@@ -149,7 +149,7 @@ public final class AssetPipelineService {
   }
 
   private boolean importSource(Path source) throws IOException {
-    String cacheKey = String.valueOf(source.getFileName());
+    String cacheKey = sourceDirectory.relativize(source.toAbsolutePath().normalize()).toString();
     String currentHash = computeSha256(source);
     if (currentHash.equals(sourceCache.get(cacheKey))) {
       LOGGER.fine("Skipping unchanged asset source: " + cacheKey);

@@ -12,7 +12,7 @@ public class NexoItemProvider implements CustomItemProvider {
     available =
         Bukkit.getServer() != null
             && Bukkit.getPluginManager() != null
-            && Bukkit.getPluginManager().getPlugin("Nexo") != null;
+            && Bukkit.getPluginManager().isPluginEnabled("Nexo");
   }
 
   @Override

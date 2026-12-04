@@ -6,8 +6,8 @@ Security fixes and patches are applied to the active release stream:
 
 | Version | Supported | Status |
 | ------- | --------- | ------ |
-| 0.1.1-beta.2 | :white_check_mark: | Current Active Release |
-| < 0.1.1-beta.2 | :x: | End of Life |
+| 1.0.0+mc26.x | :white_check_mark: | Current Active Release |
+| < 1.0.0+mc26.x | :x: | End of Life |
 
 ## Reporting a Vulnerability
 
@@ -24,7 +24,7 @@ Alternatively, you may reach out directly to the maintainer via the email addres
 ### What to Include in Your Report
 
 - Affected SpectraEvents plugin version and distribution (Paper or Spigot).
-- Server implementation and version (e.g., Paper 1.21.4, Purpur, Folia, Spigot).
+- Server implementation and version (e.g., Paper 26.1–26.3, Purpur, Folia, Spigot).
 - Step-by-step reproduction instructions or a minimal proof of concept.
 - Impact assessment (e.g., arbitrary code execution, denial of service, data corruption, privilege escalation).
 
@@ -45,11 +45,10 @@ Alternatively, you may reach out directly to the maintainer via the email addres
 ### 2. External Service Authentication Tokens (Sensitive Secrets)
 - `MODRINTH_TOKEN`: Personal API token with version publishing permissions on Modrinth.
 - `CURSEFORGE_TOKEN`: API token with version upload permissions on CurseForge.
-- `HANGAR_TOKEN`: API token with version upload permissions on PaperMC Hangar.
 - `SONAR_TOKEN`: Authentication token for SonarCloud static analysis and code quality reporting.
 - `CODECOV_TOKEN`: Repository upload token for Codecov test coverage reports.
 
 ### 3. Project Identifiers & Configuration Variables (Non-Token References)
 - `MODRINTH_PROJECT_ID`: Unique project identifier (or slug) target on Modrinth.
+- `MODRINTH_RESOURCE_PACK_PROJECT_ID`: Modrinth project identifier for versioned resource-pack uploads.
 - `CURSEFORGE_PROJECT_ID`: Numerical or slug project identifier target on CurseForge.
-- `HANGAR_PROJECT_SLUG`: Project slug target on Hangar.

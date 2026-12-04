@@ -398,13 +398,16 @@ public final class ResourcePackBuilder {
   }
 
   private static float rotationAngle(SpectraAssetGeometry geometry) {
+    float angle;
     if (!isZero(geometry.rotation().pitchX())) {
-      return geometry.rotation().pitchX();
+      angle = geometry.rotation().pitchX();
+    } else if (!isZero(geometry.rotation().yawY())) {
+      angle = geometry.rotation().yawY();
+    } else {
+      angle = geometry.rotation().rollZ();
     }
-    if (!isZero(geometry.rotation().yawY())) {
-      return geometry.rotation().yawY();
-    }
-    return geometry.rotation().rollZ();
+    int halfSteps = Math.max(-2, Math.min(2, Math.round(angle / 22.5f)));
+    return halfSteps * 22.5f;
   }
 
   private static String jsonString(String value) {
@@ -412,7 +415,27 @@ public final class ResourcePackBuilder {
   }
 
   private static String escape(String value) {
-    return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    StringBuilder out = new StringBuilder(value.length());
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      switch (c) {
+        case '\\' -> out.append("\\\\");
+        case '"' -> out.append("\\\"");
+        case '\b' -> out.append("\\b");
+        case '\f' -> out.append("\\f");
+        case '\n' -> out.append("\\n");
+        case '\r' -> out.append("\\r");
+        case '\t' -> out.append("\\t");
+        default -> {
+          if (c < 0x20) {
+            out.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+          } else {
+            out.append(c);
+          }
+        }
+      }
+    }
+    return out.toString();
   }
 
   private record ModelNode(SpectraAssetDocument document, SpectraAssetNode node) {

@@ -8,6 +8,7 @@ import io.github.kizio806.spectraevents.application.config.registry.EventDefinit
 import io.github.kizio806.spectraevents.application.config.spec.EventParameterSpec;
 import io.github.kizio806.spectraevents.application.config.spec.EventParameterType;
 import io.github.kizio806.spectraevents.application.execution.EventLocation;
+import io.github.kizio806.spectraevents.application.execution.EventRuntimeStateStore;
 import io.github.kizio806.spectraevents.application.integration.IntegrationRegistry;
 import io.github.kizio806.spectraevents.application.port.EventInstanceRepository;
 import io.github.kizio806.spectraevents.application.service.EventOrchestrationService;
@@ -51,6 +52,7 @@ public final class AdminGuiController implements Listener {
 
   private final EventDefinitionRegistry definitionRegistry;
   private final EventInstanceRepository instanceRepository;
+  private final EventRuntimeStateStore stateStore;
   private final IntegrationRegistry integrationRegistry;
   private final UpdateService updateService;
   private final EventOrchestrationService orchestrationService;
@@ -67,8 +69,29 @@ public final class AdminGuiController implements Listener {
       EventOrchestrationService orchestrationService,
       BukkitEventSettingsStore settingsStore,
       LocaleCatalog locales) {
+    this(
+        definitionRegistry,
+        instanceRepository,
+        null,
+        integrationRegistry,
+        updateService,
+        orchestrationService,
+        settingsStore,
+        locales);
+  }
+
+  public AdminGuiController(
+      EventDefinitionRegistry definitionRegistry,
+      EventInstanceRepository instanceRepository,
+      EventRuntimeStateStore stateStore,
+      IntegrationRegistry integrationRegistry,
+      UpdateService updateService,
+      EventOrchestrationService orchestrationService,
+      BukkitEventSettingsStore settingsStore,
+      LocaleCatalog locales) {
     this.definitionRegistry = Objects.requireNonNull(definitionRegistry, "definitionRegistry");
     this.instanceRepository = Objects.requireNonNull(instanceRepository, "instanceRepository");
+    this.stateStore = stateStore;
     this.integrationRegistry = Objects.requireNonNull(integrationRegistry, "integrationRegistry");
     this.updateService = Objects.requireNonNull(updateService, "updateService");
     this.orchestrationService =
@@ -93,8 +116,11 @@ public final class AdminGuiController implements Listener {
   private void openDashboard(Player player) {
     openSessions.put(player.getUniqueId(), MenuType.DASHBOARD);
     player.openInventory(
-        DashboardScreen.createInventory(
-            definitionRegistry, instanceRepository, integrationRegistry, locales));
+        stateStore != null
+            ? DashboardScreen.createInventory(
+                definitionRegistry, stateStore, integrationRegistry, locales)
+            : DashboardScreen.createInventory(
+                definitionRegistry, instanceRepository, integrationRegistry, locales));
   }
 
   public void openActiveEventsMenu(Player player) {
@@ -441,7 +467,10 @@ public final class AdminGuiController implements Listener {
         new BigDecimal(String.valueOf(value))
             .add(decrease ? declaration.step().negate() : declaration.step());
     if (declaration.minimum() != null) {
-      adjusted = adjusted.max(declaration.minimum()).min(declaration.maximum());
+      adjusted = adjusted.max(declaration.minimum());
+    }
+    if (declaration.maximum() != null) {
+      adjusted = adjusted.min(declaration.maximum());
     }
     if (declaration.type() == EventParameterType.INTEGER) {
       return adjusted.toBigIntegerExact().toString();

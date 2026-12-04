@@ -31,12 +31,16 @@ public final class SpigotLocationCommandHandler implements SpigotSubcommandHandl
     switch (sub) {
       case "list" -> {
         Map<String, EventLocation> locations = settingsStore.locations();
-        helper.send(sender, "command.location.list-title", Map.of("count", locations.size()));
+        if (locations.isEmpty()) {
+          helper.send(sender, "command.location.none");
+          return;
+        }
+        helper.send(sender, "command.location.list-title");
         for (var entry : locations.entrySet()) {
           EventLocation loc = entry.getValue();
           helper.send(
               sender,
-              "command.location.list-entry",
+              "command.location.entry",
               Map.of(
                   "name",
                   entry.getKey(),
@@ -52,7 +56,7 @@ public final class SpigotLocationCommandHandler implements SpigotSubcommandHandl
       }
       case "set" -> {
         if (!(sender instanceof Player player)) {
-          helper.send(sender, "command.spigot.player-only");
+          helper.send(sender, "command.location.player-only");
           return;
         }
         if (arguments.length < 2) {
@@ -83,7 +87,7 @@ public final class SpigotLocationCommandHandler implements SpigotSubcommandHandl
         if (settingsStore.removeLocation(name)) {
           helper.send(sender, "command.location.removed", Map.of("name", name));
         } else {
-          helper.send(sender, "command.location.not-found", Map.of("name", name));
+          helper.send(sender, "command.location.missing", Map.of("name", name));
         }
       }
       default -> helper.send(sender, "command.location.usage");

@@ -142,4 +142,30 @@ class SQLiteDatabaseManagerTest {
       assertTrue(ex.getMessage().contains("Failed to initialize SQLite storage"));
     }
   }
+
+  @Test
+  void enforcesPragmasOnWriterAndReaderConnections() throws SQLException {
+    dbManager.initialize();
+    assertPragmas(dbManager.writerConnection());
+    try (Connection reader = dbManager.getConnection()) {
+      assertPragmas(reader);
+    }
+  }
+
+  private void assertPragmas(Connection connection) throws SQLException {
+    try (Statement stmt = connection.createStatement()) {
+      try (var rs = stmt.executeQuery("PRAGMA foreign_keys;")) {
+        assertTrue(rs.next());
+        assertEquals(1, rs.getInt(1));
+      }
+      try (var rs = stmt.executeQuery("PRAGMA busy_timeout;")) {
+        assertTrue(rs.next());
+        assertEquals(5000, rs.getInt(1));
+      }
+      try (var rs = stmt.executeQuery("PRAGMA synchronous;")) {
+        assertTrue(rs.next());
+        assertEquals(1, rs.getInt(1));
+      }
+    }
+  }
 }

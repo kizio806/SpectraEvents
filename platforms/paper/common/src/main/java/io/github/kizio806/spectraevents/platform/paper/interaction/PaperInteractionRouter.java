@@ -3,6 +3,7 @@ package io.github.kizio806.spectraevents.platform.paper.interaction;
 import io.github.kizio806.spectraevents.application.config.locale.LocaleCatalog;
 import io.github.kizio806.spectraevents.application.execution.EventExecutionEngine;
 import io.github.kizio806.spectraevents.application.execution.ExecutionContext;
+import io.github.kizio806.spectraevents.application.model.runtime.ResourceRole;
 import io.github.kizio806.spectraevents.application.service.EventOrchestrationService;
 import io.github.kizio806.spectraevents.core.event.runtime.EventInstance;
 import io.github.kizio806.spectraevents.core.event.runtime.EventInstanceId;
@@ -62,8 +63,9 @@ public final class PaperInteractionRouter implements Listener {
   }
 
   private boolean handleCombatDamage(Player player, Entity target, double finalDamage) {
+    boolean hitbox = isInteractionHitbox(target);
     if (executionEngine == null) {
-      return handleEntityEvent(player, target);
+      return hitbox && handleEntityEvent(player, target);
     }
     PersistentDataContainer pdc = target.getPersistentDataContainer();
     String instanceIdStr = pdc.get(BukkitPdcKeys.EVENT_INSTANCE_ID, PersistentDataType.STRING);
@@ -74,16 +76,27 @@ public final class PaperInteractionRouter implements Listener {
       EventInstanceId instanceId = new EventInstanceId(UUID.fromString(instanceIdStr));
       orchestrationService.getEventInfo(instanceId.toString());
       executionEngine.recordExternalContribution(instanceId, player.getUniqueId(), finalDamage);
-      boolean handled =
-          executionEngine.evaluateTrigger(
-              instanceId,
-              new io.github.kizio806.spectraevents.core.event.execution.trigger.CoreTriggers
-                  .CombatDamageTrigger(),
-              ExecutionContext.withCombatDamage(player, player.getUniqueId(), finalDamage));
-      return handled || handleEntityEvent(player, target);
+      executionEngine.evaluateTrigger(
+          instanceId,
+          new io.github.kizio806.spectraevents.core.event.execution.trigger.CoreTriggers
+              .CombatDamageTrigger(),
+          ExecutionContext.withCombatDamage(player, player.getUniqueId(), finalDamage));
+      if (hitbox) {
+        handleEntityEvent(player, target);
+        return true;
+      }
+      return false;
     } catch (IllegalArgumentException ignored) {
-      return true;
+      return hitbox;
     }
+  }
+
+  private static boolean isInteractionHitbox(Entity entity) {
+    String role =
+        entity
+            .getPersistentDataContainer()
+            .get(BukkitPdcKeys.RESOURCE_ROLE, PersistentDataType.STRING);
+    return ResourceRole.INTERACTION_HITBOX.name().equals(role);
   }
 
   private boolean handleEntityEvent(Player player, Entity clicked) {

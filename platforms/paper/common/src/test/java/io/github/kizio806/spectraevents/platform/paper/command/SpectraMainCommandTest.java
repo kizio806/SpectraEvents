@@ -35,7 +35,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -160,12 +159,9 @@ class SpectraMainCommandTest {
     UpdateService updateService = new UpdateService("1.0.0", updatePort);
 
     LocaleCatalog locales =
-        LocaleCatalog.of(
-            Map.of(
-                "command.main.help-title", "SpectraEvents Help:",
-                "command.main.version", "Version: %version%",
-                "command.main.status", "Status: Active: %active%, Definitions: %definitions%",
-                "command.main.gui-player-only", "Only players can open GUI"));
+        new io.github.kizio806.spectraevents.application.config.locale.FileSystemLocaleLoader(
+                tempDir)
+            .loadCatalog("en-US");
 
     BukkitEventSettingsStore settingsStore =
         new BukkitEventSettingsStore(tempDir.resolve("settings.yml"));
@@ -250,6 +246,13 @@ class SpectraMainCommandTest {
     messages.clear();
     dispatcher.execute("spectraevents version", source);
     assertFalse(messages.isEmpty());
+    org.junit.jupiter.api.Assertions.assertTrue(
+        messages.stream()
+            .map(
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                    ::serialize)
+            .noneMatch(m -> m.contains("[missing locale:")),
+        () -> "Missing locale key in version output: " + messages);
 
     messages.clear();
     dispatcher.execute("spectraevents status", source);

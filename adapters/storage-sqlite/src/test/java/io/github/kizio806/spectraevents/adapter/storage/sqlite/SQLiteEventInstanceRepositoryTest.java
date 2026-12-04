@@ -20,6 +20,7 @@ import io.github.kizio806.spectraevents.core.gameplay.hits.HitCounter;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.UUID;
@@ -318,5 +319,69 @@ class SQLiteEventInstanceRepositoryTest {
     var found = repository.findById(id);
     assertTrue(found.isPresent());
     assertTrue(found.get().currentPhase().isEmpty());
+  }
+
+  @Test
+  void persistsAndRestoresMultipleKeyedTimerDeadlinesAcrossRestart() {
+    EventInstanceId id = EventInstanceId.generate();
+    EventInstance instance =
+        EventInstance.reconstitute(
+            id, new EventDefinitionId("meteor"), EventLifecycleState.RUNNING, new PhaseId("fight"));
+    EventRuntimeState state = new EventRuntimeState(id);
+    state.setTimerDeadlineMillis("0", 1_700_000_010_000L);
+    state.setTimerDeadlineMillis("1", 1_700_000_020_000L);
+    state.setTimerDeadlineMillis("2", 1_700_000_030_000L);
+    repository.saveWithStateDurably(instance, state);
+
+    repository.shutdown();
+    SQLiteEventInstanceRepository reopened =
+        new SQLiteEventInstanceRepository(tempDir.resolve("test-repo.db"));
+    try {
+      reopened.initialize();
+      EventRuntimeState restored = reopened.findState(id).orElseThrow();
+      assertEquals(1_700_000_010_000L, restored.timerDeadlineMillis("0"));
+      assertEquals(1_700_000_020_000L, restored.timerDeadlineMillis("1"));
+      assertEquals(1_700_000_030_000L, restored.timerDeadlineMillis("2"));
+    } finally {
+      reopened.shutdown();
+    }
+  }
+
+  @Test
+  void removeDeletesAllChildRowsEvenOnCacheMiss() throws SQLException {
+    EventInstanceId id = EventInstanceId.generate();
+    EventInstance instance =
+        EventInstance.reconstitute(
+            id, new EventDefinitionId("meteor"), EventLifecycleState.RUNNING, new PhaseId("fight"));
+    EventRuntimeState state = new EventRuntimeState(id);
+    UUID playerId = UUID.randomUUID();
+    state.recordDamage(playerId, 50);
+    state.recordParticipant(playerId);
+    state.setTimerDeadlineMillis("1", 1_700_000_020_000L);
+    repository.saveWithStateDurably(instance, state);
+
+    repository.remove(id);
+    repository.databaseManager().executor().executeAndWait(() -> {});
+
+    try (Connection conn = repository.databaseManager().getConnection()) {
+      assertZeroRows(conn, "SELECT COUNT(*) FROM spectra_instances WHERE instance_id = ?", id);
+      assertZeroRows(conn, "SELECT COUNT(*) FROM spectra_instance_state WHERE instance_id = ?", id);
+      assertZeroRows(conn, "SELECT COUNT(*) FROM spectra_contributions WHERE instance_id = ?", id);
+      assertZeroRows(conn, "SELECT COUNT(*) FROM spectra_participants WHERE instance_id = ?", id);
+      assertZeroRows(
+          conn, "SELECT COUNT(*) FROM spectra_timer_deadlines WHERE instance_id = ?", id);
+      assertZeroRows(conn, "SELECT COUNT(*) FROM spectra_shared_loot WHERE instance_id = ?", id);
+    }
+  }
+
+  private static void assertZeroRows(Connection conn, String sql, EventInstanceId id)
+      throws SQLException {
+    try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+      stmt.setString(1, id.toString());
+      try (var rs = stmt.executeQuery()) {
+        assertTrue(rs.next());
+        assertEquals(0, rs.getInt(1));
+      }
+    }
   }
 }

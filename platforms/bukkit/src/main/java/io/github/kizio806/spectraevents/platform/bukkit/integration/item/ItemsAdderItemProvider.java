@@ -12,7 +12,7 @@ public class ItemsAdderItemProvider implements CustomItemProvider {
     available =
         Bukkit.getServer() != null
             && Bukkit.getPluginManager() != null
-            && Bukkit.getPluginManager().getPlugin("ItemsAdder") != null;
+            && Bukkit.getPluginManager().isPluginEnabled("ItemsAdder");
   }
 
   @Override

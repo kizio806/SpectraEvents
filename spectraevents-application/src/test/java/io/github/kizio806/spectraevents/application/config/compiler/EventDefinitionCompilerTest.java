@@ -1110,5 +1110,32 @@ class EventDefinitionCompilerTest {
     EventDefinitionCompilerException exPerm =
         assertThrows(EventDefinitionCompilerException.class, () -> compiler.compile(blankPermSpec));
     assertTrue(exPerm.getDiagnostics().stream().anyMatch(d -> "SE-DEF-VALUE-001".equals(d.code())));
+
+    // Null phases map should throw EventDefinitionCompilerException cleanly (not NPE)
+    EventSpec nullPhases =
+        new EventSpec("null_phases", "1.0", "active", null, Map.of(), Map.of(), Map.of());
+    assertThrows(EventDefinitionCompilerException.class, () -> compiler.compile(nullPhases));
+
+    // String literal "null" wave-id should be accepted (only actual null is rejected)
+    EventSpec literalNullWaveId =
+        new EventSpec(
+            "literal_null_wave",
+            "1.0",
+            "active",
+            Map.of(
+                "active",
+                new PhaseSpec(
+                    Set.of(),
+                    List.of(
+                        new TransitionSpec(
+                            new TriggerSpec("wave_cleared", Map.of("wave-id", "null")),
+                            List.of(),
+                            "active",
+                            List.of())),
+                    List.of())),
+            Map.of(),
+            Map.of(),
+            Map.of());
+    assertNotNull(compiler.compile(literalNullWaveId));
   }
 }

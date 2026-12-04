@@ -18,13 +18,29 @@ import org.bukkit.entity.Player;
 /** Manages Bukkit BossBars for active SpectraEvents instances on the Spigot platform. */
 public final class SpigotBossBarManager {
 
+  /** Renders a BossBar title template with full instance and runtime state context. */
+  @FunctionalInterface
+  public interface TemplateRenderer {
+    String render(String template, EventInstance instance, EventRuntimeState state);
+  }
+
   private static final int MAX_VISIBLE_EVENT_BOSS_BARS = 3;
 
   private final Map<EventInstanceId, BukkitBossBarHolder<BossBar>> bossBars =
       new ConcurrentHashMap<>();
-  private final BiFunction<String, EventInstance, String> templateRenderer;
+  private final TemplateRenderer templateRenderer;
 
   public SpigotBossBarManager(BiFunction<String, EventInstance, String> templateRenderer) {
+    this(adapt(templateRenderer));
+  }
+
+  private static TemplateRenderer adapt(
+      BiFunction<String, EventInstance, String> templateRenderer) {
+    Objects.requireNonNull(templateRenderer, "templateRenderer");
+    return (tmpl, inst, ignored) -> templateRenderer.apply(tmpl, inst);
+  }
+
+  public SpigotBossBarManager(TemplateRenderer templateRenderer) {
     this.templateRenderer = Objects.requireNonNull(templateRenderer, "templateRenderer");
   }
 
@@ -68,7 +84,7 @@ public final class SpigotBossBarManager {
 
     double progress = Math.max(0.0, Math.min(1.0, calculatedProgress));
     String titleTemplate = title != null ? title : "";
-    String renderedTitle = templateRenderer.apply(titleTemplate, instance);
+    String renderedTitle = templateRenderer.render(titleTemplate, instance, state);
     BossBar bar = Bukkit.createBossBar(renderedTitle, color, style);
     bar.setProgress(progress);
     for (Player player : Bukkit.getOnlinePlayers()) {
@@ -96,7 +112,7 @@ public final class SpigotBossBarManager {
       if (progressStr != null) {
         holder.setProgressMode(progressStr);
       }
-      holder.bossBar().setTitle(templateRenderer.apply(holder.titleTemplate(), instance));
+      holder.bossBar().setTitle(templateRenderer.render(holder.titleTemplate(), instance, state));
       holder.bossBar().setProgress(Math.max(0.0, Math.min(1.0, calculatedProgress)));
     }
   }
@@ -135,10 +151,15 @@ public final class SpigotBossBarManager {
   }
 
   public void refreshHud(EventInstance instance, float calculatedProgress) {
+    refreshHud(instance, null, calculatedProgress);
+  }
+
+  public void refreshHud(
+      EventInstance instance, EventRuntimeState state, float calculatedProgress) {
     Objects.requireNonNull(instance, "instance");
     BukkitBossBarHolder<BossBar> holder = bossBars.get(instance.id());
     if (holder != null) {
-      holder.bossBar().setTitle(templateRenderer.apply(holder.titleTemplate(), instance));
+      holder.bossBar().setTitle(templateRenderer.render(holder.titleTemplate(), instance, state));
       holder.bossBar().setProgress(Math.max(0.0, Math.min(1.0, calculatedProgress)));
     }
   }

@@ -11,7 +11,7 @@ public final class MiniPlaceholdersIntegration {
 
   public static TagResolver getGlobalResolver() {
     try {
-      if (Bukkit.getPluginManager().getPlugin("MiniPlaceholders") != null) {
+      if (Bukkit.getPluginManager().isPluginEnabled("MiniPlaceholders")) {
         return MiniPlaceholders.getGlobalPlaceholders();
       }
     } catch (NoClassDefFoundError | Exception ignored) {
@@ -20,12 +20,8 @@ public final class MiniPlaceholdersIntegration {
     return TagResolver.empty();
   }
 
-  private static final class MiniMessageHolder {
-    static final MiniMessage INSTANCE = createMiniMessage(getGlobalResolver());
-  }
-
   public static MiniMessage getMiniMessage() {
-    return MiniMessageHolder.INSTANCE;
+    return createMiniMessage(getGlobalResolver());
   }
 
   static MiniMessage createMiniMessage(TagResolver externalPlaceholders) {

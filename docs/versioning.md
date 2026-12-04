@@ -50,7 +50,7 @@ When a new Minecraft generation is released (e.g. `27.x`), a new `main` branch c
 ### Branch lifecycle example
 
 ```
-1.0.0  released on main   →  MC 26.1–26.3
+1.0.0+mc26.x  released on main   →  MC 26.1–26.3
                                ↓
        MC 27.x released   →  main moves to MC 27.x
                                ↓

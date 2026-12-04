@@ -70,7 +70,7 @@ public abstract class AbstractBukkitEntityReconciler implements PlatformEntityRe
   public void removeEntity(Object platformEntityReference) {
     if (platformEntityReference instanceof UUID uuid) {
       Entity entity = Bukkit.getEntity(uuid);
-      if (entity != null && entity.isValid()) {
+      if (entity != null) {
         removeEntitySafely(entity);
       }
     }

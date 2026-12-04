@@ -2,6 +2,7 @@ package io.github.kizio806.spectraevents.application.update;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -67,5 +68,22 @@ class SemVerTest {
     assertEquals(v1.hashCode(), v2.hashCode());
     org.junit.jupiter.api.Assertions.assertNotEquals(null, v1);
     assertFalse(v1.equals("1.2.3-rc.1"));
+  }
+
+  @Test
+  void testBuildMetadataAndHashCodeConsistency() {
+    SemVer v123 = SemVer.parse("1.2.3+mc26.x");
+    assertEquals(1, v123.major());
+    assertEquals(2, v123.minor());
+    assertEquals(3, v123.patch());
+    assertTrue(SemVer.isNewer("1.0.1+mc26.x", "1.0.0+mc26.x"));
+    assertEquals(SemVer.parse("1.0.0+mc26.x"), SemVer.parse("1.0.0+mc26.3"));
+
+    SemVer padded = SemVer.parse("1.0.0-01");
+    SemVer unpadded = SemVer.parse("1.0.0-1");
+    assertEquals(padded, unpadded);
+    assertEquals(padded.hashCode(), unpadded.hashCode());
+
+    assertThrows(IllegalArgumentException.class, () -> SemVer.parse("1.2.abc"));
   }
 }

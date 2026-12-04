@@ -85,7 +85,12 @@ public final class SQLiteRewardClaimRepository implements RewardClaimRepository 
   public List<RewardClaim> findPending(UUID playerId) {
     Objects.requireNonNull(playerId, "playerId");
     return readRewardClaims(
-        "SELECT claim_id, instance_id, player_uuid, status, created_at, delivered_at FROM spectra_reward_claims WHERE player_uuid = ? AND status = ? ORDER BY created_at",
+        "SELECT c.claim_id, c.instance_id, c.player_uuid, c.status, c.created_at, c.delivered_at, "
+            + "i.material, i.amount "
+            + "FROM spectra_reward_claims c "
+            + "LEFT JOIN spectra_reward_items i ON c.claim_id = i.claim_id "
+            + "WHERE c.player_uuid = ? AND c.status = ? "
+            + "ORDER BY c.created_at, c.claim_id, i.slot",
         statement -> {
           statement.setString(1, playerId.toString());
           statement.setString(2, RewardClaimStatus.PENDING.name());
@@ -104,19 +109,46 @@ public final class SQLiteRewardClaimRepository implements RewardClaimRepository 
     return CompletableFuture.supplyAsync(
         () ->
             readRewardClaims(
-                "SELECT claim_id, instance_id, player_uuid, status, created_at, delivered_at FROM spectra_reward_claims WHERE status = ? ORDER BY created_at",
+                "SELECT c.claim_id, c.instance_id, c.player_uuid, c.status, c.created_at, c.delivered_at, "
+                    + "i.material, i.amount "
+                    + "FROM spectra_reward_claims c "
+                    + "LEFT JOIN spectra_reward_items i ON c.claim_id = i.claim_id "
+                    + "WHERE c.status = ? "
+                    + "ORDER BY c.created_at, c.claim_id, i.slot",
                 statement -> statement.setString(1, nonNullStatus.name())));
   }
 
   private List<RewardClaim> readRewardClaims(String sql, SqlStatementBinder binder) {
-    List<RewardClaim> claims = new ArrayList<>();
+    java.util.Map<UUID, ClaimAccumulator> grouped = new java.util.LinkedHashMap<>();
     try (Connection connection = database.getConnection();
         PreparedStatement statement = connection.prepareStatement(sql)) {
       binder.bind(statement);
       try (ResultSet resultSet = statement.executeQuery()) {
         while (resultSet.next()) {
-          claims.add(readRewardClaim(connection, resultSet));
+          UUID claimId = UUID.fromString(resultSet.getString("claim_id"));
+          ClaimAccumulator acc = grouped.get(claimId);
+          if (acc == null) {
+            long deliveredAt = resultSet.getLong("delivered_at");
+            boolean deliveredAtMissing = resultSet.wasNull();
+            acc =
+                new ClaimAccumulator(
+                    claimId,
+                    new EventInstanceId(UUID.fromString(resultSet.getString("instance_id"))),
+                    UUID.fromString(resultSet.getString("player_uuid")),
+                    RewardClaimStatus.valueOf(resultSet.getString("status")),
+                    Instant.ofEpochMilli(resultSet.getLong("created_at")),
+                    deliveredAtMissing ? null : Instant.ofEpochMilli(deliveredAt));
+            grouped.put(claimId, acc);
+          }
+          String material = resultSet.getString("material");
+          if (material != null) {
+            acc.items.add(new RewardItem(material, resultSet.getInt("amount")));
+          }
         }
+      }
+      List<RewardClaim> claims = new ArrayList<>(grouped.size());
+      for (ClaimAccumulator acc : grouped.values()) {
+        claims.add(acc.toRewardClaim());
       }
       return List.copyOf(claims);
     } catch (SQLException exception) {
@@ -252,31 +284,33 @@ public final class SQLiteRewardClaimRepository implements RewardClaimRepository 
             });
   }
 
-  private RewardClaim readRewardClaim(Connection connection, ResultSet resultSet)
-      throws SQLException {
-    UUID claimId = UUID.fromString(resultSet.getString("claim_id"));
-    List<RewardItem> items = new ArrayList<>();
-    try (PreparedStatement itemStatement =
-        connection.prepareStatement(
-            "SELECT material, amount FROM spectra_reward_items WHERE claim_id = ? ORDER BY slot")) {
-      itemStatement.setString(1, claimId.toString());
-      try (ResultSet itemResults = itemStatement.executeQuery()) {
-        while (itemResults.next()) {
-          items.add(
-              new RewardItem(itemResults.getString("material"), itemResults.getInt("amount")));
-        }
-      }
+  private static final class ClaimAccumulator {
+    private final UUID claimId;
+    private final EventInstanceId instanceId;
+    private final UUID playerId;
+    private final RewardClaimStatus status;
+    private final Instant createdAt;
+    private final Instant deliveredAt;
+    private final List<RewardItem> items = new ArrayList<>();
+
+    private ClaimAccumulator(
+        UUID claimId,
+        EventInstanceId instanceId,
+        UUID playerId,
+        RewardClaimStatus status,
+        Instant createdAt,
+        Instant deliveredAt) {
+      this.claimId = claimId;
+      this.instanceId = instanceId;
+      this.playerId = playerId;
+      this.status = status;
+      this.createdAt = createdAt;
+      this.deliveredAt = deliveredAt;
     }
-    long deliveredAt = resultSet.getLong("delivered_at");
-    boolean deliveredAtMissing = resultSet.wasNull();
-    return new RewardClaim(
-        claimId,
-        new EventInstanceId(UUID.fromString(resultSet.getString("instance_id"))),
-        UUID.fromString(resultSet.getString("player_uuid")),
-        items,
-        RewardClaimStatus.valueOf(resultSet.getString("status")),
-        Instant.ofEpochMilli(resultSet.getLong("created_at")),
-        deliveredAtMissing ? null : Instant.ofEpochMilli(deliveredAt));
+
+    private RewardClaim toRewardClaim() {
+      return new RewardClaim(claimId, instanceId, playerId, items, status, createdAt, deliveredAt);
+    }
   }
 
   private void setNullableLong(PreparedStatement statement, int index, Long value)

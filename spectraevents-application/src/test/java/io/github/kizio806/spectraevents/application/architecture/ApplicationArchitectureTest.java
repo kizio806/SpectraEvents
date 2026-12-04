@@ -19,8 +19,12 @@ class ApplicationArchitectureTest {
             .dependOnClassesThat()
             .resideInAnyPackage(
                 "org.bukkit..",
+                "org.spigotmc..",
+                "net.md_5.bungee..",
                 "io.papermc.paper..",
+                "com.destroystokyo.paper..",
                 "net.minecraft..",
+                "org.spongepowered..",
                 "io.github.kizio806.spectraevents.adapter..",
                 "io.github.kizio806.spectraevents.platform..");
 
@@ -35,7 +39,15 @@ class ApplicationArchitectureTest {
             .resideInAPackage("io.github.kizio806.spectraevents.application.port..")
             .should()
             .dependOnClassesThat()
-            .resideInAPackage("io.github.kizio806.spectraevents.application")
+            .resideInAnyPackage(
+                "io.github.kizio806.spectraevents.application",
+                "io.github.kizio806.spectraevents.application.service..",
+                "io.github.kizio806.spectraevents.application.config..",
+                "io.github.kizio806.spectraevents.application.schedule..",
+                "io.github.kizio806.spectraevents.application.update..",
+                "io.github.kizio806.spectraevents.application.asset..",
+                "io.github.kizio806.spectraevents.application.validation..",
+                "io.github.kizio806.spectraevents.application.integration..")
             .because("ports define boundaries and must not know their orchestrators");
 
     rule.check(APPLICATION_CLASSES);

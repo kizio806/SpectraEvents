@@ -3,8 +3,18 @@ version: '${version}'
 main: io.github.kizio806.spectraevents.platform.spigot.SpectraEventsSpigotPlugin
 api-version: '26.1'
 authors: [kizio806]
+website: https://github.com/kizio806/SpectraEvents
 description: A modular, data-driven 3D event engine
 icon: icon.png
+load: POSTWORLD
+softdepend:
+  - PlaceholderAPI
+  - WorldGuard
+  - Vault
+  - LuckPerms
+  - Nexo
+  - Oraxen
+  - ItemsAdder
 
 commands:
   spectraevents:
@@ -22,8 +32,14 @@ permissions:
       spectraevents.event.*: true
       spectraevents.definition.*: true
       spectraevents.template: true
+      spectraevents.update.*: true
+      spectraevents.gui: true
+      spectraevents.integrations: true
       spectraevents.rewards.claim: true
+      spectraevents.rewards.reconcile: true
       spectraevents.schedule: true
+      spectraevents.admin.assets: true
+      spectraevents.admin.model: true
   spectraevents.status:
     default: op
   spectraevents.doctor:
@@ -60,7 +76,52 @@ permissions:
     default: op
   spectraevents.template:
     default: op
+  spectraevents.update.*:
+    default: op
+    children:
+      spectraevents.update.check: true
+      spectraevents.update.info: true
+      spectraevents.update.notify: true
+  spectraevents.update.check:
+    default: op
+  spectraevents.update.info:
+    default: op
+  spectraevents.update.notify:
+    default: op
+  spectraevents.gui:
+    default: op
+  spectraevents.integrations:
+    default: op
   spectraevents.rewards.claim:
     default: true
+  spectraevents.rewards.reconcile:
+    default: op
   spectraevents.schedule:
+    default: op
+  spectraevents.admin.assets:
+    default: op
+    children:
+      spectraevents.admin.assets.build: true
+      spectraevents.admin.assets.import: true
+      spectraevents.admin.assets.info: true
+      spectraevents.admin.assets.list: true
+      spectraevents.admin.assets.validate: true
+  spectraevents.admin.assets.build:
+    default: op
+  spectraevents.admin.assets.import:
+    default: op
+  spectraevents.admin.assets.info:
+    default: op
+  spectraevents.admin.assets.list:
+    default: op
+  spectraevents.admin.assets.validate:
+    default: op
+  spectraevents.admin.model:
+    default: op
+    children:
+      spectraevents.admin.model.info: true
+      spectraevents.admin.model.list: true
+  spectraevents.admin.model.info:
+    default: op
+  spectraevents.admin.model.list:
     default: op

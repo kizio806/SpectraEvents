@@ -1,6 +1,7 @@
 package io.github.kizio806.spectraevents.platform.paper.render;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -11,6 +12,7 @@ import io.github.kizio806.spectraevents.application.model.runtime.ModelRuntimeId
 import io.github.kizio806.spectraevents.application.model.runtime.RenderedModelHandle;
 import io.github.kizio806.spectraevents.application.model.runtime.RenderedPartHandle;
 import io.github.kizio806.spectraevents.core.event.runtime.EventInstanceId;
+import io.github.kizio806.spectraevents.core.visual.model.InteractionId;
 import io.github.kizio806.spectraevents.core.visual.model.ModelId;
 import io.github.kizio806.spectraevents.core.visual.model.ModelPartId;
 import io.github.kizio806.spectraevents.core.visual.model.ModelTransform;
@@ -121,7 +123,7 @@ class PaperModelRendererTest {
                   return null;
                 });
 
-    World world = MockBukkitSetup.createMockWorld("world");
+    World world = java.util.Objects.requireNonNull(Bukkit.getWorld("world"), "world");
     Location newLoc = new Location(world, 10, 64, 10);
 
     assertDoesNotThrow(
@@ -183,7 +185,7 @@ class PaperModelRendererTest {
     EventInstanceId eventId = EventInstanceId.generate();
     ModelPartId partId = new ModelPartId("head");
 
-    World world = Bukkit.getWorld("world");
+    World world = java.util.Objects.requireNonNull(Bukkit.getWorld("world"), "world");
     if (world == null) {
       world = MockBukkitSetup.createMockWorld("world");
     }
@@ -253,5 +255,44 @@ class PaperModelRendererTest {
     // removeAll
     assertDoesNotThrow(() -> renderer.removeAll());
     assertDoesNotThrow(() -> enabledRenderer.removeAll());
+  }
+
+  @Test
+  void testRemoveModelCleansActiveHandleAndEntitiesEvenWhenWorldIsMissing() {
+    Plugin enabledPlugin =
+        (Plugin)
+            Proxy.newProxyInstance(
+                Plugin.class.getClassLoader(),
+                new Class<?>[] {Plugin.class},
+                (proxy, method, args) -> "isEnabled".equals(method.getName()) ? true : null);
+    var enabledRenderer =
+        new PaperModelRenderer(enabledPlugin) {
+          void putHandle(RenderedModelHandle handle) {
+            activeHandles.put(handle.runtimeId(), handle);
+          }
+        };
+    World world = java.util.Objects.requireNonNull(Bukkit.getWorld("world"), "world");
+    Entity partEntity = world.spawn(new Location(world, 0, 64, 0), ItemDisplay.class);
+    Entity interactionEntity =
+        world.spawn(new Location(world, 0, 64, 0), org.bukkit.entity.Interaction.class);
+
+    ModelRuntimeId runtimeId = ModelRuntimeId.generate();
+    EventInstanceId eventId = EventInstanceId.generate();
+    RenderedModelHandle handle =
+        new RenderedModelHandle(
+            runtimeId,
+            new ModelId("stone_model"),
+            eventId,
+            new ModelAnchor("missing_world_for_folia", 0, 64, 0, 0, 0),
+            Map.of(
+                new ModelPartId("body"),
+                new RenderedPartHandle(new ModelPartId("body"), partEntity.getUniqueId())),
+            Map.of(new InteractionId("hit"), interactionEntity.getUniqueId()));
+    enabledRenderer.putHandle(handle);
+
+    assertTrue(enabledRenderer.removeModel(handle));
+    assertEquals(0, enabledRenderer.resourceCount(eventId));
+    assertFalse(partEntity.isValid());
+    assertFalse(interactionEntity.isValid());
   }
 }

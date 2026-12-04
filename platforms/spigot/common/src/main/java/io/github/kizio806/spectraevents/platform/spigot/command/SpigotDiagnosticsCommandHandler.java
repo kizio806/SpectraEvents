@@ -54,7 +54,47 @@ public final class SpigotDiagnosticsCommandHandler implements SpigotSubcommandHa
 
   public void doctor(CommandSender sender) {
     helper.require(sender, "spectraevents.doctor");
+    if (plugin.getServer() != null && plugin.isEnabled()) {
+      io.github.kizio806.spectraevents.platform.bukkit.concurrent.AsyncFutures.discard(
+          java.util.concurrent.CompletableFuture.supplyAsync(this::collectDoctorRows)
+              .whenComplete(
+                  (rows, error) ->
+                      plugin
+                          .getServer()
+                          .getScheduler()
+                          .runTask(
+                              plugin,
+                              () -> {
+                                if (error != null) {
+                                  String msg =
+                                      error.getCause() != null
+                                          ? error.getCause().getMessage()
+                                          : error.getMessage();
+                                  helper.send(
+                                      sender,
+                                      "command.spigot.failed",
+                                      Map.of("reason", msg != null ? msg : "unknown error"));
+                                  return;
+                                }
+                                sendStatus(sender);
+                                for (Map<String, Object> row : rows) {
+                                  helper.send(sender, "command.spigot.doctor-instance", row);
+                                }
+                                helper.send(sender, "command.spigot.reward-guarantee");
+                                helper.send(sender, "command.spigot.recovery-guidance");
+                              })));
+      return;
+    }
     sendStatus(sender);
+    for (Map<String, Object> row : collectDoctorRows()) {
+      helper.send(sender, "command.spigot.doctor-instance", row);
+    }
+    helper.send(sender, "command.spigot.reward-guarantee");
+    helper.send(sender, "command.spigot.recovery-guidance");
+  }
+
+  private List<Map<String, Object>> collectDoctorRows() {
+    List<Map<String, Object>> rows = new java.util.ArrayList<>();
     for (EventInstance instance : repository.findAll()) {
       if (instance.state() == EventLifecycleState.RUNNING) {
         String claim =
@@ -63,14 +103,10 @@ public final class SpigotDiagnosticsCommandHandler implements SpigotSubcommandHa
                 .map(state -> state.claimant())
                 .filter(Objects::nonNull)
                 .orElse("unclaimed");
-        helper.send(
-            sender,
-            "command.spigot.doctor-instance",
-            Map.of("id", instance.id(), "state", instance.state(), "claim", claim));
+        rows.add(Map.of("id", instance.id(), "state", instance.state(), "claim", claim));
       }
     }
-    helper.send(sender, "command.spigot.reward-guarantee");
-    helper.send(sender, "command.spigot.recovery-guidance");
+    return rows;
   }
 
   public void version(CommandSender sender) {

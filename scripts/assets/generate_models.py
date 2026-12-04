@@ -367,29 +367,55 @@ def generate_portal(output_path, texture_b64):
         json.dump(model, f)
 
 if __name__ == "__main__":
-    out_dir = "/home/kizio/Dokumenty/GitHub/SpectraEvents/spectraevents-application/src/main/resources/assets/source"
+    import argparse
+    import pathlib
+
+    repo_root = pathlib.Path(__file__).resolve().parents[2]
+    default_out = (
+        repo_root
+        / "spectraevents-application"
+        / "src"
+        / "main"
+        / "resources"
+        / "assets"
+        / "source"
+    )
+    parser = argparse.ArgumentParser(description="Generate portable Blockbench model sources.")
+    parser.add_argument("--out-dir", type=pathlib.Path, default=default_out)
+    parser.add_argument("--textures-dir", type=pathlib.Path, default=None)
+    args = parser.parse_args()
+
+    out_dir = str(args.out_dir)
     os.makedirs(out_dir, exist_ok=True)
-    
-    brain_dir = "/home/kizio/.gemini/antigravity-ide/brain/56f5d8e2-6c3f-43ba-83c7-980cb0c3bc44"
-    
+    tex_dir = str(args.textures_dir) if args.textures_dir else ""
+
     print("Generating Meteor...")
-    meteor_b64 = get_base64_texture(os.path.join(brain_dir, "meteor_texture_1790195841668.png"))
+    meteor_b64 = get_base64_texture(
+        os.path.join(tex_dir, "meteor_texture.png") if tex_dir else "",
+        generate_boss_portal_texture,
+    )
     generate_meteor(os.path.join(out_dir, "meteor_core.bbmodel"), meteor_b64)
-    
+
     print("Generating Airdrop...")
-    airdrop_b64 = get_base64_texture(os.path.join(brain_dir, "airdrop_texture_1790195861051.png"))
+    airdrop_b64 = get_base64_texture(
+        os.path.join(tex_dir, "airdrop_texture.png") if tex_dir else "",
+        generate_pinata_texture,
+    )
     generate_airdrop(os.path.join(out_dir, "airdrop_crate.bbmodel"), airdrop_b64)
-    
+
     print("Generating Metin...")
-    metin_b64 = get_base64_texture(os.path.join(brain_dir, "metin_texture_1790195878000.png"))
+    metin_b64 = get_base64_texture(
+        os.path.join(tex_dir, "metin_texture.png") if tex_dir else "",
+        generate_boss_portal_texture,
+    )
     generate_metin(os.path.join(out_dir, "metin_stone.bbmodel"), metin_b64)
-    
+
     print("Generating Portal...")
     portal_b64 = get_base64_texture("", generate_boss_portal_texture)
     generate_portal(os.path.join(out_dir, "boss_portal.bbmodel"), portal_b64)
-    
+
     print("Generating Pinata...")
     pinata_b64 = get_base64_texture("", generate_pinata_texture)
     generate_pinata(os.path.join(out_dir, "pinata.bbmodel"), pinata_b64)
-    
+
     print("All models generated successfully!")

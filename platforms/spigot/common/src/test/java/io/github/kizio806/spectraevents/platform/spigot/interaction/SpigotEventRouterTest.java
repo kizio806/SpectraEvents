@@ -121,7 +121,7 @@ class SpigotEventRouterTest {
   }
 
   @Test
-  void shouldHandleCombatDamageFromPlayer() {
+  void shouldHandleCombatDamageOnLivingMobWithoutCancelling() {
     EventInstanceId id = EventInstanceId.generate();
     EventInstance instance = EventInstance.create(id, new EventDefinitionId("boss_event"));
     repository.save(instance);
@@ -137,7 +137,39 @@ class SpigotEventRouterTest {
     Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "Warrior");
 
     EntityDamageByEntityEvent event =
-        io.github.kizio806.spectraevents.platform.bukkit.compat.BukkitPlatformBridge
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
+            .createEntityDamageByEntityEvent(player, entity, mockDamageSource, 10.0);
+    router.onDamage(event);
+    assertFalse(event.isCancelled());
+    assertEquals(10, state.contribution().contributions().get(player.getUniqueId()));
+  }
+
+  @Test
+  void shouldCancelCombatDamageOnInteractionHitbox() {
+    EventInstanceId id = EventInstanceId.generate();
+    EventInstance instance = EventInstance.create(id, new EventDefinitionId("meteor"));
+    repository.save(instance);
+
+    EventRuntimeState state = new EventRuntimeState(id);
+    stateStore.put(state);
+
+    Entity entity = MockBukkitSetup.createMockEntityWithDetails(EntityType.INTERACTION, null);
+    entity
+        .getPersistentDataContainer()
+        .set(BukkitPdcKeys.EVENT_INSTANCE_ID, PersistentDataType.STRING, id.toString());
+    entity
+        .getPersistentDataContainer()
+        .set(
+            BukkitPdcKeys.RESOURCE_ROLE,
+            PersistentDataType.STRING,
+            io.github.kizio806.spectraevents.application.model.runtime.ResourceRole
+                .INTERACTION_HITBOX
+                .name());
+
+    Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "Warrior");
+
+    EntityDamageByEntityEvent event =
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
             .createEntityDamageByEntityEvent(player, entity, mockDamageSource, 10.0);
     router.onDamage(event);
     assertTrue(event.isCancelled());
@@ -150,7 +182,7 @@ class SpigotEventRouterTest {
     Entity victim = MockBukkitSetup.createMockEntityWithDetails(EntityType.ZOMBIE, null);
 
     EntityDamageByEntityEvent event =
-        io.github.kizio806.spectraevents.platform.bukkit.compat.BukkitPlatformBridge
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
             .createEntityDamageByEntityEvent(damager, victim, mockDamageSource, 5.0);
     router.onDamage(event);
     assertFalse(event.isCancelled());
@@ -158,7 +190,7 @@ class SpigotEventRouterTest {
     // Also test damage from Player on entity without PDC
     Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "PlayerWithoutPdcTarget");
     EntityDamageByEntityEvent playerEvent =
-        io.github.kizio806.spectraevents.platform.bukkit.compat.BukkitPlatformBridge
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
             .createEntityDamageByEntityEvent(player, victim, mockDamageSource, 5.0);
     router.onDamage(playerEvent);
     assertFalse(playerEvent.isCancelled());
@@ -196,12 +228,12 @@ class SpigotEventRouterTest {
     router.onInteract(interactEvent);
     assertTrue(interactEvent.isCancelled());
 
-    // 2. Combat damage with stale event returns true and cancels
+    // 2. Combat damage with stale living mob does not cancel vanilla damage
     EntityDamageByEntityEvent damageEvent =
-        io.github.kizio806.spectraevents.platform.bukkit.compat.BukkitPlatformBridge
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
             .createEntityDamageByEntityEvent(player, entity, mockDamageSource, 10.0);
     router.onDamage(damageEvent);
-    assertTrue(damageEvent.isCancelled());
+    assertFalse(damageEvent.isCancelled());
 
     // 3. Death with stale event
     EntityDeathEvent deathEvent =

@@ -170,6 +170,9 @@ public class SingleWriterPersistenceExecutor {
     if (!running.compareAndSet(true, false)) {
       return;
     }
+    if (Thread.currentThread().equals(workerThread)) {
+      return;
+    }
     workerThread.interrupt();
     try {
       workerThread.join(15000);

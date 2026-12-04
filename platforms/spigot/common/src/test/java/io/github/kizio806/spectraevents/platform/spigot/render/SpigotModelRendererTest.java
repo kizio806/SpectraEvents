@@ -2,6 +2,7 @@ package io.github.kizio806.spectraevents.platform.spigot.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.kizio806.spectraevents.platform.bukkit.testutil.MockBukkitSetup;
 import java.lang.reflect.Proxy;
@@ -57,5 +58,35 @@ class SpigotModelRendererTest {
     renderer.applyTransformTeleports(null, List.of(entity1), targetLoc);
     assertEquals(1, teleportedLocations.size());
     assertEquals(targetLoc, teleportedLocations.getFirst());
+  }
+
+  @Test
+  void shouldConvertMiniMessageTagsToLegacySectionForTextDisplays() {
+    org.bukkit.plugin.Plugin dummyPlugin =
+        (org.bukkit.plugin.Plugin)
+            Proxy.newProxyInstance(
+                org.bukkit.plugin.Plugin.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.plugin.Plugin.class},
+                (proxy, method, args) -> null);
+    SpigotModelRenderer renderer = new SpigotModelRenderer(dummyPlugin);
+
+    List<String> setTexts = new ArrayList<>();
+    org.bukkit.entity.TextDisplay textDisplay =
+        (org.bukkit.entity.TextDisplay)
+            Proxy.newProxyInstance(
+                org.bukkit.entity.TextDisplay.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.entity.TextDisplay.class},
+                (proxy, method, args) -> {
+                  if ("setText".equals(method.getName()) && args != null && args.length > 0) {
+                    setTexts.add((String) args[0]);
+                  }
+                  return null;
+                });
+
+    renderer.configureTextDisplay(
+        textDisplay,
+        io.github.kizio806.spectraevents.core.visual.model.TextAssetRef.of("<red>Boss</red>"));
+    assertEquals(1, setTexts.size());
+    assertTrue(setTexts.getFirst().contains("§cBoss"));
   }
 }

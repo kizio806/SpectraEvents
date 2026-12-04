@@ -2,6 +2,7 @@ package io.github.kizio806.spectraevents.platform.bukkit.gui;
 
 import io.github.kizio806.spectraevents.application.config.locale.LocaleCatalog;
 import io.github.kizio806.spectraevents.application.config.registry.EventDefinitionRegistry;
+import io.github.kizio806.spectraevents.application.execution.EventRuntimeStateStore;
 import io.github.kizio806.spectraevents.application.integration.IntegrationRegistry;
 import io.github.kizio806.spectraevents.application.port.EventInstanceRepository;
 import io.github.kizio806.spectraevents.core.event.runtime.EventLifecycleState;
@@ -17,6 +18,15 @@ public final class DashboardScreen {
 
   public static Inventory createInventory(
       EventDefinitionRegistry definitions,
+      EventRuntimeStateStore stateStore,
+      IntegrationRegistry integrations,
+      LocaleCatalog locales) {
+    int running = stateStore.size();
+    return buildInventory(definitions, running, running, integrations, locales);
+  }
+
+  public static Inventory createInventory(
+      EventDefinitionRegistry definitions,
       EventInstanceRepository instances,
       IntegrationRegistry integrations,
       LocaleCatalog locales) {
@@ -25,6 +35,15 @@ public final class DashboardScreen {
         instances.findAll().stream()
             .filter(instance -> instance.state() == EventLifecycleState.RUNNING)
             .count();
+    return buildInventory(definitions, running, totalInstances, integrations, locales);
+  }
+
+  private static Inventory buildInventory(
+      EventDefinitionRegistry definitions,
+      long running,
+      int totalInstances,
+      IntegrationRegistry integrations,
+      LocaleCatalog locales) {
     Inventory inventory =
         AdminGuiHolder.createInventory(
             AdminGuiController.MenuType.DASHBOARD,
