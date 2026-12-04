@@ -316,6 +316,46 @@ class ResourcePackBuilderTest {
                 .build(List.of(doc), AssetTargetProfile.PROFILE_26_1));
   }
 
+  @Test
+  void snapsArbitraryElementRotationAndEscapesControlCharacters() throws Exception {
+    SpectraAssetGeometry cube =
+        new SpectraAssetGeometry(
+            new Vector3(0.0f, 0.0f, 0.0f),
+            new Vector3(16.0f, 16.0f, 16.0f),
+            new Vector3(8.0f, 8.0f, 8.0f),
+            new EulerRotation(6.847164f, 0.0f, 0.0f),
+            0.0,
+            Map.of(
+                "north",
+                new SpectraAssetFace(List.of(0.0, 0.0, 16.0, 16.0), "t\b\f\n\r\t\"\\\u0001", 0)));
+    SpectraAssetNode root =
+        new SpectraAssetNode(
+            "root",
+            Vector3.ZERO,
+            Vector3.ZERO,
+            EulerRotation.ZERO,
+            Vector3.ONE,
+            List.of(cube),
+            List.of());
+    SpectraAssetDocument doc =
+        new SpectraAssetDocument(
+            1,
+            "snap_model",
+            Map.of("t\b\f\n\r\t\"\\\u0001", new SpectraAssetTexture("tex.png", TEXTURE, null)),
+            List.of(root),
+            Map.of());
+
+    Path zipPath =
+        new ResourcePackBuilder(tempDirectory)
+            .build(List.of(doc), AssetTargetProfile.PROFILE_26_1)
+            .zipPath();
+    try (ZipFile zip = new ZipFile(zipPath.toFile())) {
+      String modelJson = read(zip, "assets/spectraevents/models/item/snap_model/root.json");
+      Assertions.assertTrue(modelJson.contains("\"angle\":0"));
+      Assertions.assertTrue(modelJson.contains("\\b\\f\\n\\r\\t\\\"\\\\\\u0001"));
+    }
+  }
+
   private static String read(ZipFile zip, String path) throws Exception {
     try (InputStream input = zip.getInputStream(zip.getEntry(path))) {
       return new String(input.readAllBytes(), StandardCharsets.UTF_8);

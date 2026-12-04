@@ -406,12 +406,8 @@ public final class ResourcePackBuilder {
     } else {
       angle = geometry.rotation().rollZ();
     }
-    int halfSteps = Math.round(angle / 22.5f);
-    if (Math.abs(angle - halfSteps * 22.5f) > 0.001f || halfSteps < -2 || halfSteps > 2) {
-      throw new IllegalArgumentException(
-          "Minecraft element rotation angle must be one of {-45, -22.5, 0, 22.5, 45}: " + angle);
-    }
-    return angle;
+    int halfSteps = Math.max(-2, Math.min(2, Math.round(angle / 22.5f)));
+    return halfSteps * 22.5f;
   }
 
   private static String jsonString(String value) {
