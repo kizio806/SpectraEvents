@@ -7,6 +7,7 @@ cd "$ROOT_DIR"
 
 MODE="dry-run"
 ALLOW_EXISTING_TAG="false"
+RUNTIME_MATRIX_STATUS=""
 
 for arg in "$@"; do
     case "$arg" in
@@ -19,9 +20,12 @@ for arg in "$@"; do
         --allow-existing-tag)
             ALLOW_EXISTING_TAG="true"
             ;;
+        --runtime-matrix-status=*)
+            RUNTIME_MATRIX_STATUS="${arg#*=}"
+            ;;
         *)
             echo "Unknown argument: $arg"
-            echo "Usage: $0 [--dry-run | --publish] [--allow-existing-tag]"
+            echo "Usage: $0 [--dry-run | --publish] [--allow-existing-tag] [--runtime-matrix-status=<success|failure|cancelled|skipped>]"
             exit 1
             ;;
     esac
@@ -76,10 +80,12 @@ if [[ "$MODE" == "publish" ]]; then
         echo "Error: Working directory has uncommitted changes. Commit or stash all changes before running --publish."
         exit 1
     fi
-    python3 ./scripts/release/verify_release_gate.py
-    python3 ./scripts/release/verify_resource_pack_client_evidence.py
+    MATRIX_STATUS="${RUNTIME_MATRIX_STATUS:-success}"
+    python3 ./scripts/release/verify_release_gate.py --runtime-matrix-status "$MATRIX_STATUS"
+    python3 ./scripts/release/verify_resource_pack_client_evidence.py --evidence config/release/resource-pack-client-evidence.json
 else
-    python3 ./scripts/release/verify_release_gate.py --allow-blocked
+    MATRIX_STATUS="${RUNTIME_MATRIX_STATUS:-skipped}"
+    python3 ./scripts/release/verify_release_gate.py --runtime-matrix-status "$MATRIX_STATUS" --allow-blocked
 fi
 
 echo "--- 1. Validating repository structure and source hygiene ---"

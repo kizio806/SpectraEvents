@@ -6,10 +6,10 @@ This document defines the official versioning model, branch strategy, and Minecr
 
 ## 1. Plugin Version Numbers (SemVer)
 
-SpectraEvents strictly follows [Semantic Versioning](https://semver.org/):
+SpectraEvents strictly follows [Semantic Versioning](https://semver.org/) with Minecraft compatibility build metadata:
 
 ```
-MAJOR.MINOR.PATCH
+MAJOR.MINOR.PATCH+mc<MINECRAFT_RANGE>
 ```
 
 | Segment | When to increment |
@@ -18,10 +18,10 @@ MAJOR.MINOR.PATCH
 | `MINOR` | New actions, conditions, triggers, event templates, or platform integrations. Fully backwards-compatible with existing YAML definitions. |
 | `PATCH` | Bug fixes, performance improvements, compatibility metadata updates. No API or schema changes. |
 
-Pre-release suffixes follow the pattern `-rc.N` (release candidates):
+Pre-release suffixes follow the pattern `-rc.N` before the `+mc<MINECRAFT_RANGE>` build metadata:
 
 ```
-1.0.0-rc.1  →  1.0.0  →  1.0.1  →  1.1.0  →  2.0.0
+1.0.0-rc.1+mc26.x  →  1.0.0+mc26.x  →  1.0.1+mc26.x  →  1.1.0+mc26.x  →  2.0.0+mc26.x
 ```
 
 ---
@@ -56,14 +56,14 @@ When a new Minecraft generation is released (e.g. `27.x`), a new `main` branch c
                                ↓
        support/mc-26.x    →  created from last 26.x tag
        bugfix committed   →  cherry-picked from main to support/mc-26.x
-       1.0.1 released on support/mc-26.x (same version number, different MC range)
+       1.0.1+mc26.x released on support/mc-26.x (same base version, different MC range)
 ```
 
 ### Creating a support branch
 
 ```bash
 # After main has moved to a new MC generation:
-git checkout -b support/mc-26.x v1.2.3   # base on last stable tag for that generation
+git checkout -b support/mc-26.x v1.2.3+mc26.x   # base on last stable tag for that generation
 git push origin support/mc-26.x
 ```
 
@@ -71,15 +71,15 @@ git push origin support/mc-26.x
 
 ## 4. Git Tags
 
-Tags are placed on the branch where the release originates:
+Tags are placed on the branch where the release originates and must be annotated, signed tags matching `v<BASE_VERSION>+mc<MINECRAFT_RANGE>`:
 
 | Tag | Branch | Meaning |
 | :--- | :--- | :--- |
-| `v1.0.0` | `main` | Stable release for current MC generation |
-| `v1.0.1` | `main` | Bugfix for current MC generation |
-| `v1.0.1` | `support/mc-26.x` | Same plugin version backported to older MC generation |
+| `v1.0.0+mc26.x` | `main` | Stable release for current MC generation |
+| `v1.0.1+mc27.x` | `main` | Bugfix for current MC generation |
+| `v1.0.1+mc26.x` | `support/mc-26.x` | Same base plugin version backported to older MC generation |
 
-The plugin version number is **not suffixed with the MC version**. Modrinth and CurseForge use their own version metadata fields to declare supported game versions.
+The base version (`MAJOR.MINOR.PATCH`) is synchronized across active lines, while `+mc<MINECRAFT_RANGE>` build metadata keeps each branch's version and Git tag distinct.
 
 ---
 
@@ -87,17 +87,17 @@ The plugin version number is **not suffixed with the MC version**. Modrinth and 
 
 Each release produces **exactly two Modrinth version entries** per platform:
 
-| Modrinth Entry | Loaders | Game Versions |
-| :--- | :--- | :--- |
-| `SpectraEvents 1.0.0 — Paper, Purpur, Folia` | `paper`, `purpur`, `folia` | `26.1`, `26.2`, `26.3` |
-| `SpectraEvents 1.0.0 — Spigot, CraftBukkit` | `spigot`, `bukkit` | `26.1`, `26.2`, `26.3` |
+| Modrinth Entry | Version ID | Loaders | Game Versions |
+| :--- | :--- | :--- | :--- |
+| `SpectraEvents 1.0.0 — Paper, Purpur, Folia` | `1.0.0+mc26.x.paper` | `paper`, `purpur`, `folia` | `26.1`, `26.2`, `26.3` |
+| `SpectraEvents 1.0.0 — Spigot, CraftBukkit` | `1.0.0+mc26.x.spigot` | `spigot`, `bukkit` | `26.1`, `26.2`, `26.3` |
 
-For support branch releases targeting an older MC generation, the same version number is published with the older game versions declared.
+For support branch releases targeting an older MC generation, the same base version number is published with the corresponding `+mc<MINECRAFT_RANGE>` qualifier and older game versions declared.
 
 ---
 
 ## 6. What Never Changes
 
 - **Golden Packaging Invariant:** Every release always produces exactly **two** production JARs — one Paper, one Spigot. No exceptions.
-- **SemVer:** Version numbers never include Minecraft version suffixes (e.g. `1.0.0-mc26` is forbidden).
-- **CHANGELOG:** Every release has an entry in `CHANGELOG.md` and a curated `docs/releases/<version>.md` file.
+- **SemVer:** Version numbers always use `+mc<MINECRAFT_RANGE>` build metadata (e.g. `1.0.0+mc26.x`), never hyphenated Minecraft pre-release suffixes (e.g. `1.0.0-mc26` is forbidden).
+- **CHANGELOG:** Every release has an entry in `CHANGELOG.md` and a curated `docs/releases/<version>.md` file (e.g. `docs/releases/1.0.0+mc26.x.md`).
