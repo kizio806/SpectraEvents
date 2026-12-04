@@ -23,11 +23,10 @@ public final class AsyncFutures {
   public static void discard(CompletableFuture<?> future) {
     Objects.requireNonNull(future, "future");
     Objects.requireNonNull(
-        future.whenComplete(
-            (ignored, throwable) -> {
-              if (throwable != null) {
-                LOGGER.log(Level.SEVERE, "Unhandled asynchronous task failure", throwable);
-              }
+        future.exceptionally(
+            throwable -> {
+              LOGGER.log(Level.SEVERE, "Unhandled asynchronous task failure", throwable);
+              return null;
             }));
   }
 }
