@@ -7,9 +7,8 @@ entries so every download has one exact platform contract.
 
 | Public name | Version number | Loaders | Game versions | File |
 | --- | --- | --- | --- | --- |
-| `SpectraEvents <version> — Paper / Purpur` | `<version>+paper` | `paper`, `purpur` | `26.1`, `26.2`, `26.3` | `SpectraEvents-<version>-paper.jar` |
-| `SpectraEvents <version> — Spigot / CraftBukkit` | `<version>+spigot` | `spigot`, `bukkit` | `26.1`, `26.2`, `26.3` | `SpectraEvents-<version>-spigot.jar` |
-| `SpectraEvents <version> — Folia` | `<version>+folia` | `folia` | `26.1`, `26.2` | `SpectraEvents-<version>-paper.jar` |
+| `SpectraEvents <base> — Paper / Purpur / Folia` | `<base>+<range>-paper` | `paper`, `purpur`, `folia` | `26.1`, `26.2`, `26.3` | `spectra-events-<base>-<range>-paper-purpur-folia.jar` |
+| `SpectraEvents <base> — Spigot / CraftBukkit` | `<base>+<range>-spigot` | `spigot`, `bukkit` | `26.1`, `26.2`, `26.3` | `spectra-events-<base>-<range>-spigot-bukkit.jar` |
 
 Environment: dedicated server only. Version type follows SemVer suffix: `alpha` for alpha,
 `beta` for beta/RC, otherwise `release`. Use the matching `CHANGELOG.md` entry as changelog

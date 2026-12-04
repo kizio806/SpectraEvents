@@ -61,6 +61,7 @@ public final class SpectraEventsApplication {
   private final AnimationDefinitionRegistry animationDefinitionRegistry;
   private final ActiveAnimationRegistry activeAnimationRegistry;
   private final AnimationRuntimeService animationRuntimeService;
+  private final EventRuntimeStateStore stateStore = new EventRuntimeStateStore();
   private final IntegrationRegistry integrationRegistry = new IntegrationRegistry();
   private final OperationalReadinessValidator operationalReadinessValidator =
       new OperationalReadinessValidator();
@@ -124,7 +125,6 @@ public final class SpectraEventsApplication {
           "Event instance repository must also provide durable reward-claim storage");
     }
     this.rewardMailboxService = new RewardMailboxService(rewardClaimRepository);
-    var stateStore = new EventRuntimeStateStore();
 
     if (scheduler != null && platformActionPort != null) {
       this.executionEngine =
@@ -156,6 +156,10 @@ public final class SpectraEventsApplication {
     }
 
     this.capabilityQuery = capabilityQuery;
+  }
+
+  public EventRuntimeStateStore stateStore() {
+    return stateStore;
   }
 
   public SpectraEventsApplication(

@@ -77,6 +77,9 @@ public final class MockBukkitSetup {
       new java.util.concurrent.CopyOnWriteArrayList<>();
   private static final Map<String, org.bukkit.command.PluginCommand> COMMANDS =
       new ConcurrentHashMap<>();
+  private static final Map<String, World> WORLDS = new ConcurrentHashMap<>();
+  private static final Map<UUID, java.util.Set<String>> PLAYER_PERMISSIONS =
+      new ConcurrentHashMap<>();
 
   private static final Object INIT_LOCK = new Object();
   private static final Object IDENTITY_LOCK = new Object();
@@ -183,6 +186,39 @@ public final class MockBukkitSetup {
     MOCK_PLUGINS.clear();
   }
 
+  public static World registerWorld(String name) {
+    return WORLDS.computeIfAbsent(name, MockBukkitSetup::createMockWorld);
+  }
+
+  public static void unregisterWorld(String name) {
+    if (name != null) {
+      WORLDS.remove(name);
+    }
+  }
+
+  public static void grantPermission(UUID playerId, String permission) {
+    if (playerId != null && permission != null) {
+      PLAYER_PERMISSIONS
+          .computeIfAbsent(playerId, k -> ConcurrentHashMap.newKeySet())
+          .add(permission);
+    }
+  }
+
+  public static void revokePermission(UUID playerId, String permission) {
+    if (playerId != null && permission != null) {
+      java.util.Set<String> perms = PLAYER_PERMISSIONS.get(playerId);
+      if (perms != null) {
+        perms.remove(permission);
+      }
+    }
+  }
+
+  public static void clearPermissions(UUID playerId) {
+    if (playerId != null) {
+      PLAYER_PERMISSIONS.remove(playerId);
+    }
+  }
+
   public static org.bukkit.plugin.Plugin createMockPlugin(String name, boolean enabled) {
     return (org.bukkit.plugin.Plugin)
         Proxy.newProxyInstance(
@@ -213,9 +249,7 @@ public final class MockBukkitSetup {
       ConsoleCommandSender consoleSender = createMockConsoleSender();
       ScoreboardManager scoreboardManager = createMockScoreboardManager();
 
-      Map<String, World> worlds = new ConcurrentHashMap<>();
-      World defaultWorld = createMockWorld("world");
-      worlds.put("world", defaultWorld);
+      WORLDS.putIfAbsent("world", createMockWorld("world"));
 
       Server server =
           (Server)
@@ -289,11 +323,10 @@ public final class MockBukkitSetup {
                         case "getWorlds" ->
                             CUSTOM_WORLDS.get() != null
                                 ? CUSTOM_WORLDS.get()
-                                : List.copyOf(worlds.values());
+                                : List.copyOf(WORLDS.values());
                         case "getWorld" ->
                             args != null && args.length > 0 && args[0] != null
-                                ? worlds.computeIfAbsent(
-                                    String.valueOf(args[0]), MockBukkitSetup::createMockWorld)
+                                ? WORLDS.get(String.valueOf(args[0]))
                                 : null;
                         case "getEntity" -> {
                           if (args == null
@@ -305,7 +338,7 @@ public final class MockBukkitSetup {
                           if (p != null) {
                             yield p;
                           }
-                          yield worlds.values().stream()
+                          yield WORLDS.values().stream()
                               .flatMap(w -> w.getEntities().stream())
                               .filter(e -> targetUuid.equals(e.getUniqueId()))
                               .findFirst()
@@ -364,6 +397,10 @@ public final class MockBukkitSetup {
                                                           e);
                                                   return null;
                                                 }
+                                              }
+                                              if ("equals".equals(tm.getName())) {
+                                                return isSameInstance(
+                                                    tp, ta != null && ta.length > 0 ? ta[0] : null);
                                               }
                                               return null;
                                             });
@@ -797,7 +834,17 @@ public final class MockBukkitSetup {
                       yield null;
                     }
                     case "sendMessage" -> null;
-                    case "hasPermission" -> true;
+                    case "hasPermission" -> {
+                      if (args == null || args.length == 0 || args[0] == null) {
+                        yield false;
+                      }
+                      String perm =
+                          args[0] instanceof org.bukkit.permissions.Permission p
+                              ? p.getName()
+                              : String.valueOf(args[0]);
+                      java.util.Set<String> perms = PLAYER_PERMISSIONS.get(uuid);
+                      yield perms != null && (perms.contains("*") || perms.contains(perm));
+                    }
                     case "isOnline" -> online.get();
                     case "equals" ->
                         isSameInstance(proxy, args != null && args.length > 0 ? args[0] : null);

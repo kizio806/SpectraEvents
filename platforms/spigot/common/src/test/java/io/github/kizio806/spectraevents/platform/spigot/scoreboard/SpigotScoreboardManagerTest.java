@@ -37,7 +37,14 @@ class SpigotScoreboardManagerTest {
 
   @Test
   void rejectsNullRenderer() {
-    assertThrows(NullPointerException.class, () -> new SpigotScoreboardManager(null));
+    assertThrows(
+        NullPointerException.class,
+        () -> new SpigotScoreboardManager((SpigotScoreboardManager.TemplateRenderer) null));
+    assertThrows(
+        NullPointerException.class,
+        () ->
+            new SpigotScoreboardManager(
+                (java.util.function.BiFunction<String, EventInstance, String>) null));
   }
 
   @Test

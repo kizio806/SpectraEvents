@@ -4,21 +4,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.kizio806.spectraevents.application.config.locale.FileSystemLocaleLoader;
 import io.github.kizio806.spectraevents.application.config.locale.LocaleCatalog;
 import io.github.kizio806.spectraevents.application.update.UpdateCheckStatus;
 import io.github.kizio806.spectraevents.application.update.UpdateInfo;
 import io.github.kizio806.spectraevents.application.update.UpdatePort;
 import io.github.kizio806.spectraevents.application.update.UpdateService;
+import java.io.IOException;
 import java.lang.reflect.Proxy;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import org.bukkit.command.CommandSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class SpigotUpdateCommandHandlerTest {
 
@@ -28,16 +31,9 @@ class SpigotUpdateCommandHandlerTest {
   private CommandSender sender;
 
   @BeforeEach
-  void setUp() {
+  void setUp(@TempDir Path tempDir) throws IOException {
     sentMessages.clear();
-    locales =
-        LocaleCatalog.of(
-            Map.of(
-                "command.update.checking", "Checking for updates...",
-                "command.update.up-to-date", "You are running the latest version.",
-                "command.update.available", "New version available: %latest%",
-                "command.update.check-failed", "Check failed: %reason%",
-                "command.update.usage", "Usage: /spectraevents update check"));
+    locales = new FileSystemLocaleLoader(tempDir).loadCatalog("en-US");
     helper = new SpigotCommandHelper(locales);
 
     sender =
@@ -162,8 +158,10 @@ class SpigotUpdateCommandHandlerTest {
 
     sentMessages.clear();
     handler.execute(sender, new String[] {"check"});
-    assertTrue(sentMessages.stream().anyMatch(msg -> msg.contains("Checking for updates")));
-    assertTrue(sentMessages.stream().anyMatch(msg -> msg.contains("latest version")));
+    assertTrue(
+        sentMessages.stream().anyMatch(msg -> msg.contains("Checking for SpectraEvents updates")));
+    assertTrue(
+        sentMessages.stream().anyMatch(msg -> msg.contains("SpectraEvents is up to date (1.0.0)")));
 
     UpdatePort nullPort =
         new UpdatePort() {
@@ -183,7 +181,9 @@ class SpigotUpdateCommandHandlerTest {
 
     sentMessages.clear();
     nullHandler.execute(sender, new String[] {"check"});
-    assertTrue(sentMessages.stream().anyMatch(msg -> msg.contains("latest version")));
+    assertTrue(
+        sentMessages.stream()
+            .anyMatch(msg -> msg.contains("SpectraEvents is up to date (unknown)")));
   }
 
   @Test
@@ -215,8 +215,11 @@ class SpigotUpdateCommandHandlerTest {
 
     sentMessages.clear();
     handler.execute(sender, new String[] {"check"});
-    assertTrue(sentMessages.stream().anyMatch(msg -> msg.contains("Checking for updates")));
-    assertTrue(sentMessages.stream().anyMatch(msg -> msg.contains("New version available: 1.2.0")));
+    assertTrue(
+        sentMessages.stream().anyMatch(msg -> msg.contains("Checking for SpectraEvents updates")));
+    assertTrue(
+        sentMessages.stream()
+            .anyMatch(msg -> msg.contains("Update available: 1.0.0") && msg.contains("1.2.0")));
   }
 
   @Test

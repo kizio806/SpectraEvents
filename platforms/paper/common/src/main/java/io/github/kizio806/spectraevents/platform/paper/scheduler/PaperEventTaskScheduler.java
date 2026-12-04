@@ -33,14 +33,17 @@ public final class PaperEventTaskScheduler implements EventTaskScheduler {
                   try {
                     task.run();
                   } finally {
-                    List<ScheduledTask> instanceTasks = tasks.get(eventId);
-                    if (instanceTasks != null) {
-                      instanceTasks.removeIf(
-                          st ->
-                              st.isCancelled()
-                                  || st.getExecutionState()
-                                      == ScheduledTask.ExecutionState.FINISHED);
-                    }
+                    tasks.computeIfPresent(
+                        eventId,
+                        (key, instanceTasks) -> {
+                          instanceTasks.removeIf(
+                              st ->
+                                  st.equals(t)
+                                      || st.isCancelled()
+                                      || st.getExecutionState()
+                                          == ScheduledTask.ExecutionState.FINISHED);
+                          return instanceTasks.isEmpty() ? null : instanceTasks;
+                        });
                   }
                 },
                 ticks);
@@ -61,7 +64,8 @@ public final class PaperEventTaskScheduler implements EventTaskScheduler {
                   } finally {
                     globalTasks.removeIf(
                         scheduled ->
-                            scheduled.isCancelled()
+                            scheduled.equals(ignored)
+                                || scheduled.isCancelled()
                                 || scheduled.getExecutionState()
                                     == ScheduledTask.ExecutionState.FINISHED);
                   }

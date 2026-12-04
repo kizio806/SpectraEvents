@@ -2,6 +2,7 @@ package io.github.kizio806.spectraevents.platform.spigot.command;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.kizio806.spectraevents.application.config.locale.FileSystemLocaleLoader;
 import io.github.kizio806.spectraevents.application.config.locale.LocaleCatalog;
 import io.github.kizio806.spectraevents.application.model.registry.ModelDefinitionRegistry;
 import io.github.kizio806.spectraevents.core.visual.model.DisplayTransformMode;
@@ -14,13 +15,15 @@ import io.github.kizio806.spectraevents.core.visual.model.ModelPartType;
 import io.github.kizio806.spectraevents.core.visual.model.ModelRenderProperties;
 import io.github.kizio806.spectraevents.core.visual.model.ModelTransform;
 import io.github.kizio806.spectraevents.platform.bukkit.testutil.MockBukkitSetup;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import org.bukkit.command.ConsoleCommandSender;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class SpigotModelCommandHandlerTest {
 
@@ -34,13 +37,9 @@ class SpigotModelCommandHandlerTest {
   private SpigotModelCommandHandler handler;
 
   @BeforeEach
-  void setUp() {
+  void setUp(@TempDir Path tempDir) throws IOException {
     registry = new ModelDefinitionRegistry();
-    LocaleCatalog locales =
-        LocaleCatalog.of(
-            Map.of(
-                "command.models.title", "Models (%count%):",
-                "command.models.entry", "%id%: parts=%parts%, interactions=%interactions%"));
+    LocaleCatalog locales = new FileSystemLocaleLoader(tempDir).loadCatalog("en-US");
     helper = new SpigotCommandHelper(locales);
     handler = new SpigotModelCommandHandler(registry, helper);
   }

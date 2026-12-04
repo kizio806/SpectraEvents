@@ -131,6 +131,7 @@ class PaperBootstrapTest {
         (SpectraEventsPlugin) allocateInstance.invoke(unsafe, SpectraEventsPlugin.class);
 
     setField(JavaPlugin.class, plugin, "server", Bukkit.getServer());
+    setField(JavaPlugin.class, plugin, "classLoader", PaperBootstrapTest.class.getClassLoader());
     setField(JavaPlugin.class, plugin, "dataFolder", dataDir.toFile());
     setField(JavaPlugin.class, plugin, "file", tempDir.resolve("plugin.jar").toFile());
     setField(JavaPlugin.class, plugin, "logger", Logger.getLogger("SpectraEvents"));

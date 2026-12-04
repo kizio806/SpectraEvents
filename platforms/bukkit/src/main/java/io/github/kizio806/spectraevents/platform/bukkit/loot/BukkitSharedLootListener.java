@@ -1,17 +1,24 @@
 package io.github.kizio806.spectraevents.platform.bukkit.loot;
 
 import io.github.kizio806.spectraevents.application.execution.EventExecutionEngine;
+import io.github.kizio806.spectraevents.application.execution.EventRuntimeState;
 import io.github.kizio806.spectraevents.application.execution.ExecutionContext;
 import io.github.kizio806.spectraevents.application.port.EventInstanceRepository;
 import io.github.kizio806.spectraevents.core.event.execution.action.CoreActions;
 import io.github.kizio806.spectraevents.core.event.execution.trigger.CoreTriggers;
 import io.github.kizio806.spectraevents.core.event.runtime.EventInstanceId;
 import io.github.kizio806.spectraevents.platform.bukkit.concurrent.AsyncFutures;
+import io.github.kizio806.spectraevents.platform.bukkit.integration.item.CustomItemProvider;
 import io.github.kizio806.spectraevents.platform.bukkit.metadata.BukkitPdcKeys;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import org.bukkit.Material;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -32,16 +39,39 @@ public final class BukkitSharedLootListener implements Listener {
   private final EventInstanceRepository repository;
   private final EventExecutionEngine engine;
   private final BiConsumer<Player, Runnable> playerTaskRunner;
+  private final BiConsumer<Entity, Runnable> entityTaskRunner;
+  private final List<CustomItemProvider> itemProviders;
 
   public BukkitSharedLootListener(
       Plugin plugin,
       EventInstanceRepository repository,
       EventExecutionEngine engine,
       BiConsumer<Player, Runnable> playerTaskRunner) {
+    this(plugin, repository, engine, playerTaskRunner, (entity, task) -> task.run(), List.of());
+  }
+
+  public BukkitSharedLootListener(
+      Plugin plugin,
+      EventInstanceRepository repository,
+      EventExecutionEngine engine,
+      BiConsumer<Player, Runnable> playerTaskRunner,
+      BiConsumer<Entity, Runnable> entityTaskRunner) {
+    this(plugin, repository, engine, playerTaskRunner, entityTaskRunner, List.of());
+  }
+
+  public BukkitSharedLootListener(
+      Plugin plugin,
+      EventInstanceRepository repository,
+      EventExecutionEngine engine,
+      BiConsumer<Player, Runnable> playerTaskRunner,
+      BiConsumer<Entity, Runnable> entityTaskRunner,
+      List<CustomItemProvider> itemProviders) {
     this.plugin = Objects.requireNonNull(plugin, "plugin");
     this.repository = Objects.requireNonNull(repository, "repository");
     this.engine = Objects.requireNonNull(engine, "engine");
     this.playerTaskRunner = Objects.requireNonNull(playerTaskRunner, "playerTaskRunner");
+    this.entityTaskRunner = Objects.requireNonNull(entityTaskRunner, "entityTaskRunner");
+    this.itemProviders = List.copyOf(Objects.requireNonNull(itemProviders, "itemProviders"));
   }
 
   @EventHandler(ignoreCancelled = true)
@@ -73,10 +103,11 @@ public final class BukkitSharedLootListener implements Listener {
                         player,
                         () -> {
                           if (failure != null || !player.isOnline()) {
+                            state.restoreSharedLootSlot(event.getRawSlot(), stack);
                             fail(holder.instanceId(), failure);
                             return;
                           }
-                          player.getInventory().addItem(item(stack));
+                          giveOrDropOverflow(player, item(stack));
                           event.getInventory().setItem(event.getRawSlot(), null);
                           ExecutionContext context =
                               ExecutionContext.withActor(player, player.getUniqueId());
@@ -130,46 +161,36 @@ public final class BukkitSharedLootListener implements Listener {
   private void consumeGroundLoot(String rawId, int slot, Player player, Item groundItem) {
     try {
       EventInstanceId instanceId = new EventInstanceId(UUID.fromString(rawId));
-      var state =
-          engine
-              .stateStore()
-              .get(instanceId)
-              .or(() -> repository.findState(instanceId))
-              .orElse(null);
-      if (state == null) {
-        return;
-      }
-      var taken = state.takeSharedLootSlot(slot);
-      if (taken.isEmpty()) {
+      EventRuntimeState cached = engine.stateStore().get(instanceId).orElse(null);
+      if (cached != null) {
+        consumeGroundLootWithState(instanceId, cached, slot, player, groundItem);
         return;
       }
       AsyncFutures.discard(
-          repository
-              .saveStateDurablyAsync(state)
+          CompletableFuture.supplyAsync(() -> repository.findState(instanceId).orElse(null))
               .whenComplete(
-                  (ignored, failure) -> {
-                    if (player == null) {
-                      if (failure != null) {
-                        fail(instanceId, failure);
-                      }
+                  (loaded, failure) -> {
+                    if (failure != null) {
+                      fail(instanceId, failure);
                       return;
                     }
-                    playerTaskRunner.accept(
-                        player,
-                        () -> {
-                          if (failure != null || !player.isOnline()) {
-                            fail(instanceId, failure);
-                            return;
-                          }
-                          player.getInventory().addItem(item(taken.orElseThrow()));
-                          if (groundItem.isValid()) {
-                            groundItem.remove();
-                          }
-                          engine.evaluateTrigger(
-                              instanceId,
-                              new CoreTriggers.LootItemTakenTrigger(),
-                              ExecutionContext.withActor(player, player.getUniqueId()));
-                        });
+                    if (loaded == null) {
+                      return;
+                    }
+                    engine.stateStore().put(loaded);
+                    if (player != null) {
+                      playerTaskRunner.accept(
+                          player,
+                          () ->
+                              consumeGroundLootWithState(
+                                  instanceId, loaded, slot, player, groundItem));
+                    } else {
+                      entityTaskRunner.accept(
+                          groundItem,
+                          () ->
+                              consumeGroundLootWithState(
+                                  instanceId, loaded, slot, null, groundItem));
+                    }
                   }));
     } catch (IllegalArgumentException exception) {
       plugin
@@ -178,8 +199,75 @@ public final class BukkitSharedLootListener implements Listener {
     }
   }
 
+  private void consumeGroundLootWithState(
+      EventInstanceId instanceId,
+      EventRuntimeState state,
+      int slot,
+      Player player,
+      Item groundItem) {
+    var taken = state.takeSharedLootSlot(slot);
+    if (taken.isEmpty()) {
+      return;
+    }
+    var stack = taken.orElseThrow();
+    AsyncFutures.discard(
+        repository
+            .saveStateDurablyAsync(state)
+            .whenComplete(
+                (ignored, failure) -> {
+                  if (player == null) {
+                    if (failure != null) {
+                      state.restoreSharedLootSlot(slot, stack);
+                      fail(instanceId, failure);
+                    }
+                    return;
+                  }
+                  playerTaskRunner.accept(
+                      player,
+                      () -> {
+                        if (failure != null || !player.isOnline()) {
+                          state.restoreSharedLootSlot(slot, stack);
+                          fail(instanceId, failure);
+                          return;
+                        }
+                        giveOrDropOverflow(player, item(stack));
+                        entityTaskRunner.accept(
+                            groundItem,
+                            () -> {
+                              if (groundItem.isValid()) {
+                                groundItem.remove();
+                              }
+                            });
+                        engine.evaluateTrigger(
+                            instanceId,
+                            new CoreTriggers.LootItemTakenTrigger(),
+                            ExecutionContext.withActor(player, player.getUniqueId()));
+                      });
+                }));
+  }
+
+  private void giveOrDropOverflow(Player player, ItemStack stack) {
+    Map<Integer, ItemStack> overflow = player.getInventory().addItem(stack);
+    if (overflow != null && !overflow.isEmpty() && player.getWorld() != null) {
+      for (ItemStack leftover : overflow.values()) {
+        if (leftover != null && leftover.getAmount() > 0) {
+          player.getWorld().dropItemNaturally(player.getLocation(), leftover);
+        }
+      }
+    }
+  }
+
   private ItemStack item(CoreActions.LootStack stack) {
-    Material material = Material.matchMaterial(stack.material().replace("minecraft:", ""));
+    for (CustomItemProvider provider : itemProviders) {
+      if (provider.isAvailable()) {
+        ItemStack custom = provider.resolveItem(stack.material(), stack.amount());
+        if (custom != null) {
+          return custom;
+        }
+      }
+    }
+    String formatted = stack.material().replace("minecraft:", "").toUpperCase(Locale.ROOT);
+    Material material = Material.matchMaterial(formatted);
     return new ItemStack(material == null ? Material.DIAMOND : material, stack.amount());
   }
 

@@ -736,14 +736,22 @@ public abstract class AbstractBukkitActionAdapter extends AbstractPlatformAction
 
   // --- Utility & Cleanup Support ---
 
+  protected void runForPlayer(Player player, Runnable action) {
+    action.run();
+  }
+
   protected void closeSharedLootInventories(EventInstanceId instanceId) {
-    Bukkit.getOnlinePlayers().stream()
-        .filter(
-            player ->
-                player.getOpenInventory().getTopInventory().getHolder()
-                        instanceof BukkitSharedLootHolder holder
-                    && holder.instanceId().equals(instanceId))
-        .forEach(Player::closeInventory);
+    for (Player player : Bukkit.getOnlinePlayers()) {
+      runForPlayer(
+          player,
+          () -> {
+            if (player.getOpenInventory().getTopInventory().getHolder()
+                    instanceof BukkitSharedLootHolder holder
+                && holder.instanceId().equals(instanceId)) {
+              player.closeInventory();
+            }
+          });
+    }
   }
 
   protected void stopModelAnimations(EventInstanceId instanceId) {

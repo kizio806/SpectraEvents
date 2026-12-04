@@ -57,18 +57,29 @@ public final class EventConfigurationDetailScreen {
           declaration.type() == EventParameterType.DURATION
               ? DurationText.format(DurationText.parse(value))
               : String.valueOf(value);
-      String range =
-          declaration.type() == EventParameterType.DURATION
-              ? DurationText.format(Duration.ofSeconds(declaration.minimum().longValue()))
-                  + ".."
-                  + DurationText.format(Duration.ofSeconds(declaration.maximum().longValue()))
-                  + " step "
-                  + DurationText.format(Duration.ofSeconds(declaration.step().longValue()))
-              : declaration.minimum()
-                  + ".."
-                  + declaration.maximum()
-                  + " step "
-                  + declaration.step();
+      String range;
+      if (declaration.type() == EventParameterType.DURATION) {
+        String minText =
+            declaration.minimum() != null
+                ? DurationText.format(Duration.ofSeconds(declaration.minimum().longValue()))
+                : "unbounded";
+        String maxText =
+            declaration.maximum() != null
+                ? DurationText.format(Duration.ofSeconds(declaration.maximum().longValue()))
+                : "unbounded";
+        range =
+            minText
+                + ".."
+                + maxText
+                + " step "
+                + DurationText.format(Duration.ofSeconds(declaration.step().longValue()));
+      } else {
+        String minText =
+            declaration.minimum() != null ? declaration.minimum().toString() : "unbounded";
+        String maxText =
+            declaration.maximum() != null ? declaration.maximum().toString() : "unbounded";
+        range = minText + ".." + maxText + " step " + declaration.step();
+      }
       inventory.setItem(
           entry.getKey(),
           MainScreen.createGuiItem(

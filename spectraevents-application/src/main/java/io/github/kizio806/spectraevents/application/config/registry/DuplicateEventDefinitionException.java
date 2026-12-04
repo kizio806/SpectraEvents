@@ -2,14 +2,15 @@ package io.github.kizio806.spectraevents.application.config.registry;
 
 import io.github.kizio806.spectraevents.application.config.validation.ValidationDiagnostic;
 import io.github.kizio806.spectraevents.core.event.definition.EventDefinitionId;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Thrown when registering an event definition whose ID is already present. */
 public final class DuplicateEventDefinitionException extends RuntimeException {
   private static final long serialVersionUID = 1L;
 
-  private final transient EventDefinitionId definitionId;
-  private final transient List<ValidationDiagnostic> diagnostics;
+  private final EventDefinitionId definitionId;
+  private final ArrayList<ValidationDiagnostic> diagnostics;
 
   public DuplicateEventDefinitionException(
       EventDefinitionId definitionId, String existingSource, String attemptedSource) {
@@ -20,17 +21,18 @@ public final class DuplicateEventDefinitionException extends RuntimeException {
             + existingSource);
     this.definitionId = definitionId;
     this.diagnostics =
-        List.of(
-            new ValidationDiagnostic(
-                ValidationDiagnostic.Severity.ERROR,
-                "SE-REG-001",
-                "id",
-                "Duplicate event definition '"
-                    + definitionId.value()
-                    + "': already loaded from "
-                    + existingSource
-                    + ", attempted again from "
-                    + attemptedSource));
+        new ArrayList<>(
+            List.of(
+                new ValidationDiagnostic(
+                    ValidationDiagnostic.Severity.ERROR,
+                    "SE-REG-001",
+                    "id",
+                    "Duplicate event definition '"
+                        + definitionId.value()
+                        + "': already loaded from "
+                        + existingSource
+                        + ", attempted again from "
+                        + attemptedSource)));
   }
 
   public EventDefinitionId definitionId() {
@@ -38,6 +40,6 @@ public final class DuplicateEventDefinitionException extends RuntimeException {
   }
 
   public List<ValidationDiagnostic> diagnostics() {
-    return diagnostics;
+    return List.copyOf(diagnostics);
   }
 }

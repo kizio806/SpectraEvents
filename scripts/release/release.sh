@@ -45,7 +45,14 @@ fi
 VERSION="$(grep '^spectraevents.version=' gradle.properties | cut -d'=' -f2 | tr -d '[:space:]')"
 echo "SpectraEvents Version: $VERSION"
 
+BASE_VERSION="${VERSION%%+*}"
+MC_RANGE="${VERSION#*+}"
 TAG_NAME="v${VERSION}"
+
+if [[ ! -f "CHANGELOG.md" ]] || ! grep -q "^## \[${BASE_VERSION}\]" CHANGELOG.md; then
+    echo "Error: CHANGELOG.md is missing a release heading for [${BASE_VERSION}]."
+    exit 1
+fi
 
 if [[ "$ALLOW_EXISTING_TAG" != "true" ]]; then
     if git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
@@ -69,6 +76,10 @@ if [[ "$MODE" == "publish" ]]; then
         echo "Error: Working directory has uncommitted changes. Commit or stash all changes before running --publish."
         exit 1
     fi
+    python3 ./scripts/release/verify_release_gate.py
+    python3 ./scripts/release/verify_resource_pack_client_evidence.py
+else
+    python3 ./scripts/release/verify_release_gate.py --allow-blocked
 fi
 
 echo "--- 1. Validating repository structure and source hygiene ---"
@@ -85,8 +96,6 @@ echo "--- 2. Running strict verification and test quality gates ---"
 echo "--- 3. Building release distributions ---"
 ./gradlew --no-daemon :distributions:paper:build :distributions:spigot:build
 
-BASE_VERSION="${VERSION%%+*}"
-MC_RANGE="${VERSION#*+}"
 ARTIFACT_BASE="spectra-events"
 PAPER_JAR="distributions/paper/build/libs/${ARTIFACT_BASE}-${BASE_VERSION}-${MC_RANGE}-paper-purpur-folia.jar"
 SPIGOT_JAR="distributions/spigot/build/libs/${ARTIFACT_BASE}-${BASE_VERSION}-${MC_RANGE}-spigot-bukkit.jar"
@@ -117,14 +126,8 @@ if [[ "$MODE" == "dry-run" ]]; then
     exit 0
 fi
 
-echo "--- 5. Preparing release commit and tag ---"
-git update-index -q --refresh || true
-if [[ -n "$(git status --porcelain)" ]]; then
-    git add -A
-    git commit -m "chore(release): ${TAG_NAME}"
-fi
-
-git tag -a "$TAG_NAME" -m "Release ${TAG_NAME}"
+echo "--- 5. Creating signed release tag ---"
+git tag -s "$TAG_NAME" -m "Release ${TAG_NAME}"
 
 echo "--- 6. Pushing branch and tag to origin ---"
 git push origin "$BRANCH" "$TAG_NAME"

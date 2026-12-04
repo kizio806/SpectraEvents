@@ -16,17 +16,21 @@ import io.github.kizio806.spectraevents.application.port.EventTaskScheduler;
 import io.github.kizio806.spectraevents.application.port.PlatformActionPort;
 import io.github.kizio806.spectraevents.core.event.execution.action.CoreActions;
 import io.github.kizio806.spectraevents.core.event.runtime.EventInstanceId;
+import io.github.kizio806.spectraevents.platform.bukkit.integration.item.CustomItemProvider;
 import io.github.kizio806.spectraevents.platform.bukkit.metadata.BukkitPdcKeys;
 import io.github.kizio806.spectraevents.platform.bukkit.testutil.MockBukkitSetup;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Item;
@@ -36,6 +40,7 @@ import org.bukkit.event.entity.ItemDespawnEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.BeforeAll;
@@ -571,5 +576,168 @@ class BukkitSharedLootListenerTest {
 
     listener.onClick(event);
     assertTrue(event.isCancelled());
+    assertFalse(state.sharedLootEmpty());
+  }
+
+  @Test
+  void shouldResolveCustomItemsViaProvidersOnClick() {
+    EventInstanceId id = EventInstanceId.generate();
+    EventRuntimeState state = new EventRuntimeState(id);
+    state.initializeSharedLoot(List.of(new CoreActions.LootStack("nexo:ruby_sword", 1)));
+    stateStore.put(state);
+
+    CustomItemProvider provider =
+        new CustomItemProvider() {
+          @Override
+          public ItemStack resolveItem(String id, int amount) {
+            return "nexo:ruby_sword".equals(id)
+                ? new ItemStack(Material.NETHERITE_SWORD, amount)
+                : null;
+          }
+
+          @Override
+          public boolean isAvailable() {
+            return true;
+          }
+        };
+
+    BukkitSharedLootListener listener =
+        new BukkitSharedLootListener(
+            dummyPlugin,
+            dummyRepository,
+            engine,
+            (p, r) -> r.run(),
+            (e, r) -> r.run(),
+            List.of(provider));
+
+    Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "CustomLooter");
+    Inventory inventory =
+        MockBukkitSetup.createMockInventory(new BukkitSharedLootHolder(id), 27, "Shared Loot");
+    inventory.setItem(0, new ItemStack(Material.NETHERITE_SWORD, 1));
+
+    listener.onClick(MockBukkitSetup.createClickEvent(player, inventory, 0));
+
+    assertNull(inventory.getItem(0));
+    assertEquals(Material.NETHERITE_SWORD, player.getInventory().getItem(0).getType());
+  }
+
+  @Test
+  void shouldDropOverflowItemsNaturallyWhenPlayerInventoryIsFull() {
+    EventInstanceId id = EventInstanceId.generate();
+    EventRuntimeState state = new EventRuntimeState(id);
+    state.initializeSharedLoot(List.of(new CoreActions.LootStack("minecraft:diamond", 5)));
+    stateStore.put(state);
+
+    AtomicInteger droppedAmount = new AtomicInteger();
+    World world =
+        (World)
+            Proxy.newProxyInstance(
+                World.class.getClassLoader(),
+                new Class<?>[] {World.class},
+                (proxy, method, args) -> {
+                  if ("dropItemNaturally".equals(method.getName())
+                      && args != null
+                      && args.length == 2) {
+                    droppedAmount.addAndGet(((ItemStack) args[1]).getAmount());
+                    return null;
+                  }
+                  if ("getName".equals(method.getName())) {
+                    return "world";
+                  }
+                  return null;
+                });
+
+    PlayerInventory fullInv =
+        (PlayerInventory)
+            Proxy.newProxyInstance(
+                PlayerInventory.class.getClassLoader(),
+                new Class<?>[] {PlayerInventory.class},
+                (proxy, method, args) -> {
+                  if ("addItem".equals(method.getName())) {
+                    return new java.util.HashMap<>(Map.of(0, new ItemStack(Material.DIAMOND, 5)));
+                  }
+                  return null;
+                });
+
+    UUID playerId = UUID.randomUUID();
+    Location loc = new Location(world, 10, 64, 10);
+    Player fullPlayer =
+        (Player)
+            Proxy.newProxyInstance(
+                Player.class.getClassLoader(),
+                new Class<?>[] {Player.class},
+                (proxy, method, args) ->
+                    switch (method.getName()) {
+                      case "isOnline" -> true;
+                      case "getUniqueId" -> playerId;
+                      case "getInventory" -> fullInv;
+                      case "getWorld" -> world;
+                      case "getLocation" -> loc;
+                      default -> null;
+                    });
+
+    BukkitSharedLootListener listener =
+        new BukkitSharedLootListener(dummyPlugin, dummyRepository, engine, (p, r) -> r.run());
+
+    Inventory inventory =
+        MockBukkitSetup.createMockInventory(new BukkitSharedLootHolder(id), 27, "Shared Loot");
+    inventory.setItem(0, new ItemStack(Material.DIAMOND, 5));
+
+    listener.onClick(MockBukkitSetup.createClickEvent(fullPlayer, inventory, 0));
+
+    assertEquals(5, droppedAmount.get());
+    assertNull(inventory.getItem(0));
+  }
+
+  @Test
+  void shouldLoadStateFromRepositoryOnCacheMissForGroundPickup() throws Exception {
+    EventInstanceId id = EventInstanceId.generate();
+    EventRuntimeState persisted = new EventRuntimeState(id);
+    persisted.initializeSharedLoot(List.of(new CoreActions.LootStack("minecraft:emerald", 3)));
+    java.util.concurrent.CountDownLatch removedLatch = new java.util.concurrent.CountDownLatch(1);
+
+    EventInstanceRepository repoWithState =
+        (EventInstanceRepository)
+            Proxy.newProxyInstance(
+                EventInstanceRepository.class.getClassLoader(),
+                new Class<?>[] {EventInstanceRepository.class},
+                (proxy, method, args) -> {
+                  if ("findState".equals(method.getName())) {
+                    return Optional.of(persisted);
+                  }
+                  if ("saveStateDurablyAsync".equals(method.getName())) {
+                    savedStates.add((EventRuntimeState) args[0]);
+                    return CompletableFuture.completedFuture(null);
+                  }
+                  return null;
+                });
+
+    BukkitSharedLootListener listener =
+        new BukkitSharedLootListener(
+            dummyPlugin,
+            repoWithState,
+            engine,
+            (p, r) -> r.run(),
+            (e, r) -> {
+              r.run();
+              removedLatch.countDown();
+            });
+
+    Item groundItem =
+        MockBukkitSetup.createMockItemEntity(new ItemStack(Material.EMERALD, 3), null);
+    groundItem
+        .getPersistentDataContainer()
+        .set(BukkitPdcKeys.EVENT_INSTANCE_ID, PersistentDataType.STRING, id.toString());
+    groundItem
+        .getPersistentDataContainer()
+        .set(BukkitPdcKeys.GROUND_LOOT_SLOT, PersistentDataType.INTEGER, 0);
+
+    Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "CacheMissLooter");
+    listener.onGroundLootPickup(new EntityPickupItemEvent(player, groundItem, 0));
+
+    assertTrue(removedLatch.await(2, java.util.concurrent.TimeUnit.SECONDS));
+    assertFalse(groundItem.isValid());
+    assertTrue(persisted.sharedLootEmpty());
+    assertEquals(1, savedStates.size());
   }
 }

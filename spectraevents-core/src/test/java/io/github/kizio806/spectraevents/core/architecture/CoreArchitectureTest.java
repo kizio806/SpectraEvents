@@ -19,8 +19,12 @@ class CoreArchitectureTest {
             .dependOnClassesThat()
             .resideInAnyPackage(
                 "org.bukkit..",
+                "org.spigotmc..",
+                "net.md_5.bungee..",
                 "io.papermc.paper..",
+                "com.destroystokyo.paper..",
                 "net.minecraft..",
+                "org.spongepowered..",
                 "io.github.kizio806.spectraevents.application..",
                 "io.github.kizio806.spectraevents.adapter..",
                 "io.github.kizio806.spectraevents.platform..")

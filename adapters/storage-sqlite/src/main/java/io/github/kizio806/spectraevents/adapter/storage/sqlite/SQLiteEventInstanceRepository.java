@@ -72,6 +72,7 @@ public final class SQLiteEventInstanceRepository
 
     loadAllFromDb();
     loadAllStatesFromDb();
+    loadAllTimerDeadlinesFromDb();
     loadAllContributionsFromDb();
     loadAllParticipantsFromDb();
     loadAllSharedLoot();
@@ -195,6 +196,27 @@ public final class SQLiteEventInstanceRepository
     }
   }
 
+  private void loadAllTimerDeadlinesFromDb() {
+    String sql = "SELECT instance_id, timer_key, deadline FROM spectra_timer_deadlines";
+    try (Connection conn = database.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql);
+        ResultSet rs = stmt.executeQuery()) {
+      while (rs.next()) {
+        try {
+          EventInstanceId id = new EventInstanceId(UUID.fromString(rs.getString("instance_id")));
+          EventRuntimeState state = stateCache.get(id);
+          if (state != null) {
+            state.setTimerDeadlineMillis(rs.getString("timer_key"), rs.getLong("deadline"));
+          }
+        } catch (IllegalArgumentException e) {
+          LOGGER.warning("Failed to reconstitute timer deadline row: " + e.getMessage());
+        }
+      }
+    } catch (SQLException e) {
+      LOGGER.log(Level.WARNING, "Failed to load timer deadlines from DB: " + e.getMessage(), e);
+    }
+  }
+
   private void loadAllContributionsFromDb() {
     String sql =
         "SELECT instance_id, player_uuid, damage, threshold_attained FROM spectra_contributions";
@@ -294,22 +316,32 @@ public final class SQLiteEventInstanceRepository
 
   @Override
   public void saveStateDurably(EventRuntimeState state) {
-    stateCache.put(state.instanceId(), state);
     StateSnapshot snapshot = snapshot(state);
-    database.executor().executeAndWait(() -> persistState(snapshot, true));
+    database
+        .executor()
+        .executeAndWait(
+            () -> {
+              persistState(snapshot, true);
+              stateCache.put(state.instanceId(), state);
+            });
   }
 
   @Override
   public CompletableFuture<Void> saveStateDurablyAsync(EventRuntimeState state) {
-    stateCache.put(state.instanceId(), state);
     StateSnapshot snapshot = snapshot(state);
-    return database.executor().executeAsync(() -> persistState(snapshot, true));
+    return database
+        .executor()
+        .executeAsync(
+            () -> {
+              persistState(snapshot, true);
+              stateCache.put(state.instanceId(), state);
+            });
   }
 
   @Override
   public void saveWithStateDurably(EventInstance eventInstance, EventRuntimeState state) {
-    cache.put(eventInstance.id(), eventInstance);
-    stateCache.put(state.instanceId(), state);
+    Objects.requireNonNull(eventInstance, "eventInstance");
+    Objects.requireNonNull(state, "state");
     StateSnapshot snapshot = snapshot(state);
     database
         .executor()
@@ -319,6 +351,8 @@ public final class SQLiteEventInstanceRepository
                 persistInstance(eventInstance, false);
                 persistState(snapshot, false);
                 database.commitOrThrow();
+                cache.put(eventInstance.id(), eventInstance);
+                stateCache.put(state.instanceId(), state);
               } catch (IllegalStateException exception) {
                 database.rollbackQuietly();
                 throw exception;
@@ -329,8 +363,8 @@ public final class SQLiteEventInstanceRepository
   @Override
   public CompletableFuture<Void> saveWithStateDurablyAsync(
       EventInstance eventInstance, EventRuntimeState state) {
-    cache.put(eventInstance.id(), eventInstance);
-    stateCache.put(state.instanceId(), state);
+    Objects.requireNonNull(eventInstance, "eventInstance");
+    Objects.requireNonNull(state, "state");
     StateSnapshot snapshot = snapshot(state);
     return database
         .executor()
@@ -340,6 +374,8 @@ public final class SQLiteEventInstanceRepository
                 persistInstance(eventInstance, false);
                 persistState(snapshot, false);
                 database.commitOrThrow();
+                cache.put(eventInstance.id(), eventInstance);
+                stateCache.put(state.instanceId(), state);
               } catch (IllegalStateException exception) {
                 database.rollbackQuietly();
                 throw exception;
@@ -416,6 +452,7 @@ public final class SQLiteEventInstanceRepository
       persistContributions(state);
       persistParticipants(state);
       persistSharedLoot(state);
+      persistTimerDeadlines(state);
       if (commit) {
         database.commitOrThrow();
       }
@@ -444,6 +481,7 @@ public final class SQLiteEventInstanceRepository
             .orElse(null),
         state.bossEntityId().map(Object::toString).orElse(null),
         state.timerDeadlineMillis() > 0 ? state.timerDeadlineMillis() : null,
+        state.timerDeadlines(),
         state.encounterDeadlineMillis() > 0 ? state.encounterDeadlineMillis() : null,
         state.eventZone().map(EventZone::radius).orElse(null),
         state.minimumContribution(),
@@ -525,6 +563,32 @@ public final class SQLiteEventInstanceRepository
     }
   }
 
+  private void persistTimerDeadlines(StateSnapshot state) {
+    String delete = "DELETE FROM spectra_timer_deadlines WHERE instance_id = ?";
+    String insert =
+        """
+        INSERT INTO spectra_timer_deadlines (instance_id, timer_key, deadline)
+        VALUES (?, ?, ?);
+        """;
+    Connection writerConnection = database.writerConnection();
+    try (PreparedStatement deleteStatement = writerConnection.prepareStatement(delete);
+        PreparedStatement insertStatement = writerConnection.prepareStatement(insert)) {
+      deleteStatement.setString(1, state.instanceId());
+      deleteStatement.executeUpdate();
+      for (Map.Entry<String, Long> entry : state.timerDeadlines().entrySet()) {
+        if (entry.getValue() != null && entry.getValue() > 0L) {
+          insertStatement.setString(1, state.instanceId());
+          insertStatement.setString(2, entry.getKey());
+          insertStatement.setLong(3, entry.getValue());
+          insertStatement.addBatch();
+        }
+      }
+      insertStatement.executeBatch();
+    } catch (SQLException exception) {
+      throw new IllegalStateException("Failed to save event timer deadlines", exception);
+    }
+  }
+
   private void setNullableInteger(PreparedStatement statement, int index, Integer value)
       throws SQLException {
     if (value == null) {
@@ -563,6 +627,7 @@ public final class SQLiteEventInstanceRepository
       String platformLocation,
       String bossEntityId,
       Long timerDeadline,
+      Map<String, Long> timerDeadlines,
       Long encounterDeadline,
       Double zoneRadius,
       Integer minimumContribution,
@@ -650,34 +715,49 @@ public final class SQLiteEventInstanceRepository
     boolean removed = cache.remove(eventInstanceId) != null;
     stateCache.remove(eventInstanceId);
 
-    if (removed) {
-      String sql1 = "DELETE FROM spectra_instances WHERE instance_id = ?";
-      String sql2 = "DELETE FROM spectra_instance_state WHERE instance_id = ?";
-      String sql3 = "DELETE FROM spectra_shared_loot WHERE instance_id = ?";
-      String idStr = eventInstanceId.toString();
-
-      database
-          .executor()
-          .enqueue(
-              () -> {
-                Connection writerConnection = database.writerConnection();
-                try (PreparedStatement stmt1 = writerConnection.prepareStatement(sql1);
-                    PreparedStatement stmt2 = writerConnection.prepareStatement(sql2);
-                    PreparedStatement stmt3 = writerConnection.prepareStatement(sql3)) {
-                  stmt1.setString(1, idStr);
-                  stmt1.executeUpdate();
-                  stmt2.setString(1, idStr);
-                  stmt2.executeUpdate();
-                  stmt3.setString(1, idStr);
-                  stmt3.executeUpdate();
-                  database.commitOrThrow();
-                } catch (SQLException e) {
-                  database.rollbackQuietly();
-                  LOGGER.log(
-                      Level.SEVERE, "Failed to remove instance from DB: " + e.getMessage(), e);
-                }
-              });
-    }
+    String idStr = eventInstanceId.toString();
+    database
+        .executor()
+        .enqueue(
+            () -> {
+              Connection writerConnection = database.writerConnection();
+              try {
+                deleteByInstanceId(
+                    writerConnection,
+                    "DELETE FROM spectra_timer_deadlines WHERE instance_id = ?",
+                    idStr);
+                deleteByInstanceId(
+                    writerConnection,
+                    "DELETE FROM spectra_contributions WHERE instance_id = ?",
+                    idStr);
+                deleteByInstanceId(
+                    writerConnection,
+                    "DELETE FROM spectra_participants WHERE instance_id = ?",
+                    idStr);
+                deleteByInstanceId(
+                    writerConnection,
+                    "DELETE FROM spectra_shared_loot WHERE instance_id = ?",
+                    idStr);
+                deleteByInstanceId(
+                    writerConnection,
+                    "DELETE FROM spectra_instance_state WHERE instance_id = ?",
+                    idStr);
+                deleteByInstanceId(
+                    writerConnection, "DELETE FROM spectra_instances WHERE instance_id = ?", idStr);
+                database.commitOrThrow();
+              } catch (SQLException e) {
+                database.rollbackQuietly();
+                LOGGER.log(Level.SEVERE, "Failed to remove instance from DB: " + e.getMessage(), e);
+              }
+            });
     return removed;
+  }
+
+  private static void deleteByInstanceId(Connection connection, String sql, String instanceId)
+      throws SQLException {
+    try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+      stmt.setString(1, instanceId);
+      stmt.executeUpdate();
+    }
   }
 }

@@ -99,7 +99,18 @@ public final class ModrinthResourcePackSource implements ResourcePackSourcePort 
               }
 
               String url = primaryFile.get("url").getAsString();
-              if (!url.startsWith("https://") || !url.endsWith(".zip")) {
+              java.net.URI parsedUrl;
+              try {
+                parsedUrl = java.net.URI.create(url);
+              } catch (IllegalArgumentException e) {
+                throw new CompletionException(
+                    new IllegalStateException("Modrinth file URL is invalid: " + url, e));
+              }
+              if (!"https".equalsIgnoreCase(parsedUrl.getScheme())
+                  || parsedUrl.getHost() == null
+                  || parsedUrl.getUserInfo() != null
+                  || parsedUrl.getPath() == null
+                  || !parsedUrl.getPath().endsWith(".zip")) {
                 throw new CompletionException(
                     new IllegalStateException(
                         "Modrinth file URL is invalid (must be HTTPS and .zip): " + url));
@@ -112,7 +123,15 @@ public final class ModrinthResourcePackSource implements ResourcePackSourcePort 
               }
 
               String sha1 = hashes.get("sha1").getAsString();
+              if (!sha1.matches("[0-9a-fA-F]{40}")) {
+                throw new CompletionException(
+                    new IllegalStateException("Modrinth file sha1 hash is invalid: " + sha1));
+              }
               String sha512 = hashes.has("sha512") ? hashes.get("sha512").getAsString() : null;
+              if (sha512 != null && !sha512.matches("[0-9a-fA-F]{128}")) {
+                throw new CompletionException(
+                    new IllegalStateException("Modrinth file sha512 hash is invalid"));
+              }
               long size = primaryFile.get("size").getAsLong();
 
               if (size <= 0) {

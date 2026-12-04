@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
  *
  * @param value identity value (e.g., "meteor", "airdrop")
  */
-public record EventDefinitionId(String value) {
+public record EventDefinitionId(String value) implements java.io.Serializable {
   private static final Pattern VALID_FORMAT = Pattern.compile("^[a-z0-9_]+$");
 
   /**

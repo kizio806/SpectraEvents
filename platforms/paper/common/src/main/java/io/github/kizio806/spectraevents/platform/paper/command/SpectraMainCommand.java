@@ -12,6 +12,7 @@ import io.github.kizio806.spectraevents.application.update.UpdateService;
 import io.github.kizio806.spectraevents.platform.bukkit.config.BukkitDefinitionConfigBootstrap;
 import io.github.kizio806.spectraevents.platform.bukkit.config.BukkitEventSettingsStore;
 import io.github.kizio806.spectraevents.platform.bukkit.gui.AdminGuiController;
+import io.github.kizio806.spectraevents.platform.bukkit.util.BukkitPluginVersions;
 import io.github.kizio806.spectraevents.platform.paper.action.PaperActionAdapter;
 import io.github.kizio806.spectraevents.platform.paper.scheduler.RegionTaskScheduler;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -41,6 +42,7 @@ public final class SpectraMainCommand {
   private final EventInstanceRepository instanceRepository;
   private final AdminGuiController guiController;
   private final CommandText messages;
+  private final Plugin plugin;
 
   public SpectraMainCommand(
       Plugin plugin,
@@ -57,6 +59,7 @@ public final class SpectraMainCommand {
       RegionTaskScheduler regionScheduler,
       Path schedulesFile,
       LocaleCatalog locales) {
+    this.plugin = plugin;
     this.messages = new CommandText(locales);
     this.eventCommandHandler =
         new EventCommandHandler(
@@ -162,7 +165,12 @@ public final class SpectraMainCommand {
 
   private int version(CommandContext<CommandSourceStack> ctx) {
     CommandSender sender = ctx.getSource().getSender();
-    sender.sendMessage(messages.component("command.paper.version", NamedTextColor.DARK_PURPLE));
+    String resolvedVersion = BukkitPluginVersions.resolveVersion(plugin);
+    sender.sendMessage(
+        messages.component(
+            "command.paper.version",
+            NamedTextColor.DARK_PURPLE,
+            Map.of("version", resolvedVersion)));
     return 1;
   }
 

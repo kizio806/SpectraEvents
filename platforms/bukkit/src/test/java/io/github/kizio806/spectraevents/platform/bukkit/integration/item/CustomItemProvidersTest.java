@@ -40,6 +40,9 @@ class CustomItemProvidersTest {
                 org.bukkit.plugin.PluginManager.class.getClassLoader(),
                 new Class<?>[] {org.bukkit.plugin.PluginManager.class},
                 (proxy, method, args) -> {
+                  if ("isPluginEnabled".equals(method.getName())) {
+                    return true;
+                  }
                   if ("getPlugin".equals(method.getName())) {
                     String name = (String) args[0];
                     return (org.bukkit.plugin.Plugin)

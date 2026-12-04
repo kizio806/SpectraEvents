@@ -24,10 +24,13 @@ public final class SpigotIntegrationCommandHandler implements SpigotSubcommandHa
     helper.send(sender, "command.integrations.title", Map.of("count", all.size()));
     for (var entry : all.entrySet()) {
       var info = entry.getValue();
-      helper.send(
-          sender,
-          "command.integrations.entry",
-          Map.of("name", entry.getKey(), "state", info.state().name(), "details", info.details()));
+      String line =
+          helper.locales().message("command.integrations.entry", Map.of("name", entry.getKey()))
+              + info.state().name()
+              + helper
+                  .locales()
+                  .message("command.integrations.details", Map.of("details", info.details()));
+      sender.sendMessage(line);
     }
   }
 

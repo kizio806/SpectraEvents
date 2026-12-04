@@ -311,7 +311,7 @@ class SpigotActionAdapterTest {
 
       // Player join event
       PlayerJoinEvent joinEvent =
-          io.github.kizio806.spectraevents.platform.bukkit.compat.BukkitPlatformBridge
+          io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
               .createPlayerJoinEvent(player);
       adapter.onPlayerJoin(joinEvent);
     }
@@ -481,6 +481,45 @@ class SpigotActionAdapterTest {
       } finally {
         serverField.set(null, currentServer);
       }
+    }
+  }
+
+  @Test
+  void testExecuteSyncPropagatesInstanceIdToFatalActionHandler() throws IOException {
+    org.bukkit.plugin.Plugin dummyPlugin =
+        (org.bukkit.plugin.Plugin)
+            Proxy.newProxyInstance(
+                org.bukkit.plugin.Plugin.class.getClassLoader(),
+                new Class<?>[] {org.bukkit.plugin.Plugin.class},
+                (proxy, method, args) -> {
+                  if ("getLogger".equals(method.getName())) {
+                    return Logger.getLogger("test");
+                  }
+                  return null;
+                });
+
+    try (BukkitAudiences dummyAudiences =
+        (BukkitAudiences)
+            Proxy.newProxyInstance(
+                BukkitAudiences.class.getClassLoader(),
+                new Class<?>[] {BukkitAudiences.class},
+                (proxy, method, args) -> null)) {
+      LocaleCatalog locales = new FileSystemLocaleLoader(tempDir).loadCatalog("en-US");
+      SpigotActionAdapter localAdapter =
+          new SpigotActionAdapter(dummyPlugin, dummyAudiences, locales);
+      java.util.List<EventInstanceId> failedIds = new java.util.ArrayList<>();
+      localAdapter.setFatalActionHandler((id, throwable) -> failedIds.add(id));
+
+      EventInstanceId expectedId = EventInstanceId.generate();
+      CompletableFuture<Boolean> result =
+          localAdapter.executeGlobal(
+              expectedId,
+              () -> {
+                throw new IllegalStateException("fatal test failure");
+              });
+
+      assertFalse(result.join());
+      assertEquals(List.of(expectedId), failedIds);
     }
   }
 }

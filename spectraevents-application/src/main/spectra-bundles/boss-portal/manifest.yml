@@ -1,7 +1,7 @@
 schema-version: 1
 id: boss-portal
 version: 1.0.0
-minimum-spectraevents-version: 0.1.1-beta.2
+minimum-spectraevents-version: 1.0.0
 event-definitions:
   - event.yml
 assets:
@@ -10,9 +10,9 @@ dependencies: []
 compatibility:
   paper: ["26.1", "26.2", "26.3"]
   purpur: ["26.1", "26.2", "26.3"]
-  folia: ["26.1", "26.2"]
+  folia: ["26.1", "26.2", "26.3"]
   spigot: ["26.1", "26.2", "26.3"]
   bukkit: ["26.1", "26.2", "26.3"]
 checksums:
-  event.yml: 98ff4aa31b2e8427267b3b80156c19900cb65aaa35e3a11b72098be28d9f51f0
+  event.yml: 055646ffdeeeada4df4b90f37fc8ee85f25f43ea15cb5d6d80de23da4ad41ce4
   models/boss_portal.bbmodel: 41a0c7e38a59254ab643db33b32150f97b798b25babe79da18c18943a4ec211a

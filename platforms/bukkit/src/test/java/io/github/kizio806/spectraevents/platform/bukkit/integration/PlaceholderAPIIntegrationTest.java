@@ -53,6 +53,13 @@ class PlaceholderAPIIntegrationTest {
 
     assertEquals("1", expansion.onRequest(null, "active_count"));
     assertNull(expansion.onRequest(null, "unsupported_placeholder"));
+
+    io.github.kizio806.spectraevents.application.execution.EventRuntimeStateStore store =
+        new io.github.kizio806.spectraevents.application.execution.EventRuntimeStateStore();
+    store.getOrCreate(running1.id());
+    PlaceholderAPIIntegration.SpectraExpansion storeExpansion =
+        new PlaceholderAPIIntegration.SpectraExpansion(store);
+    assertEquals("1", storeExpansion.onRequest(null, "active_count"));
   }
 
   @Test

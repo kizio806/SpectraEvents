@@ -1,5 +1,9 @@
 package io.github.kizio806.spectraevents.adapter.update.http;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonSyntaxException;
 import io.github.kizio806.spectraevents.application.update.SemVer;
 import io.github.kizio806.spectraevents.application.update.UpdateCheckStatus;
 import io.github.kizio806.spectraevents.application.update.UpdateInfo;
@@ -97,15 +101,23 @@ public final class HttpUpdateAdapter implements UpdatePort {
   }
 
   private String extractJsonField(String json, String field) {
-    String search = "\"" + field + "\":\"";
-    int idx = json.indexOf(search);
-    if (idx != -1) {
-      int start = idx + search.length();
-      int end = json.indexOf("\"", start);
-      if (end != -1) {
-        return json.substring(start, end);
-      }
+    if (json == null || json.isBlank()) {
+      return null;
     }
-    return null;
+    try {
+      JsonElement root = JsonParser.parseString(json);
+      if (!root.isJsonObject()) {
+        return null;
+      }
+      JsonObject obj = root.getAsJsonObject();
+      JsonElement element = obj.get(field);
+      if (element != null && element.isJsonPrimitive()) {
+        return element.getAsString();
+      }
+      return null;
+    } catch (JsonSyntaxException | IllegalStateException exception) {
+      LOGGER.fine("Malformed update JSON payload: " + exception.getMessage());
+      return null;
+    }
   }
 }

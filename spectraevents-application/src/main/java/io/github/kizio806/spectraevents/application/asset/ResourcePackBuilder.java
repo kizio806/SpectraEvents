@@ -388,6 +388,14 @@ public final class ResourcePackBuilder {
   }
 
   private static String rotationAxis(SpectraAssetGeometry geometry) {
+    int nonZero =
+        (isZero(geometry.rotation().pitchX()) ? 0 : 1)
+            + (isZero(geometry.rotation().yawY()) ? 0 : 1)
+            + (isZero(geometry.rotation().rollZ()) ? 0 : 1);
+    if (nonZero > 1) {
+      throw new IllegalArgumentException(
+          "Minecraft element rotation supports only a single axis per element");
+    }
     if (!isZero(geometry.rotation().pitchX())) {
       return "x";
     }
@@ -398,13 +406,20 @@ public final class ResourcePackBuilder {
   }
 
   private static float rotationAngle(SpectraAssetGeometry geometry) {
+    float angle;
     if (!isZero(geometry.rotation().pitchX())) {
-      return geometry.rotation().pitchX();
+      angle = geometry.rotation().pitchX();
+    } else if (!isZero(geometry.rotation().yawY())) {
+      angle = geometry.rotation().yawY();
+    } else {
+      angle = geometry.rotation().rollZ();
     }
-    if (!isZero(geometry.rotation().yawY())) {
-      return geometry.rotation().yawY();
+    int halfSteps = Math.round(angle / 22.5f);
+    if (Math.abs(angle - halfSteps * 22.5f) > 0.001f || halfSteps < -2 || halfSteps > 2) {
+      throw new IllegalArgumentException(
+          "Minecraft element rotation angle must be one of {-45, -22.5, 0, 22.5, 45}: " + angle);
     }
-    return geometry.rotation().rollZ();
+    return angle;
   }
 
   private static String jsonString(String value) {
@@ -412,7 +427,27 @@ public final class ResourcePackBuilder {
   }
 
   private static String escape(String value) {
-    return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    StringBuilder out = new StringBuilder(value.length());
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      switch (c) {
+        case '\\' -> out.append("\\\\");
+        case '"' -> out.append("\\\"");
+        case '\b' -> out.append("\\b");
+        case '\f' -> out.append("\\f");
+        case '\n' -> out.append("\\n");
+        case '\r' -> out.append("\\r");
+        case '\t' -> out.append("\\t");
+        default -> {
+          if (c < 0x20) {
+            out.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+          } else {
+            out.append(c);
+          }
+        }
+      }
+    }
+    return out.toString();
   }
 
   private record ModelNode(SpectraAssetDocument document, SpectraAssetNode node) {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FindBugsFilter>
-    <!-- Exclude internal representations exposed via immutable/record-like structures -->
+    <!-- Dependency-injected services and repositories are intentionally shared across hexagonal boundaries -->
     <Match>
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
     </Match>
@@ -8,16 +8,6 @@
     <!-- Constructor validation in modern Java (finalizer attacks are obsolete in Java 18+) -->
     <Match>
         <Bug pattern="CT_CONSTRUCTOR_THROW" />
-    </Match>
-
-    <!-- Domain exception classes have transient diagnostic fields not restored via native Java serialization -->
-    <Match>
-        <Bug pattern="SE_TRANSIENT_FIELD_NOT_RESTORED" />
-    </Match>
-
-    <!-- SpotBugs 4.9.4 false positive on Lock acquired via map and released in finally block -->
-    <Match>
-        <Bug pattern="CWO_CLOSED_WITHOUT_OPENED" />
     </Match>
 
     <!-- Idiomatic throwing of RuntimeException for domain/lifecycle control -->

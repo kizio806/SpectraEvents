@@ -72,7 +72,7 @@ public final class SpigotMainCommand implements CommandExecutor, TabCompleter {
     }
     if (application.assetPipelineService() != null) {
       SpigotAssetCommandHandler assetHandler =
-          new SpigotAssetCommandHandler(application.assetPipelineService(), helper);
+          new SpigotAssetCommandHandler(application.assetPipelineService(), helper, plugin);
       subcommands.put("asset", assetHandler);
       subcommands.put("assets", assetHandler);
     }
@@ -83,7 +83,7 @@ public final class SpigotMainCommand implements CommandExecutor, TabCompleter {
       subcommands.put("integrations", integrationHandler);
     }
     if (updateService != null) {
-      subcommands.put("update", new SpigotUpdateCommandHandler(updateService, helper));
+      subcommands.put("update", new SpigotUpdateCommandHandler(updateService, helper, plugin));
     }
   }
 

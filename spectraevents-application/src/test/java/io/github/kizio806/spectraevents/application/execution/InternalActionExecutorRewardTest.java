@@ -321,8 +321,8 @@ class InternalActionExecutorRewardTest {
     assertTrue(executor.executeInternalAction(instance, state, dmgAct, combatCtx).join());
     assertEquals(85, state.health().orElseThrow().current());
 
-    // 4. Repeated damage within cooldown -> returns true without reducing health
-    assertTrue(executor.executeInternalAction(instance, state, dmgAct, combatCtx).join());
+    // 4. Repeated damage within cooldown -> returns false without reducing health
+    assertFalse(executor.executeInternalAction(instance, state, dmgAct, combatCtx).join());
     assertEquals(85, state.health().orElseThrow().current());
   }
 

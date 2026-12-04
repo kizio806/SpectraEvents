@@ -48,7 +48,11 @@ val shadowJar =
                 "Implementation-Vendor" to "kizio806",
             )
         }
-        relocate("net.kyori", "io.github.kizio806.spectraevents.lib.kyori")
+        relocate("net.kyori", "io.github.kizio806.spectraevents.libs.kyori")
+        relocate("org.yaml.snakeyaml", "io.github.kizio806.spectraevents.libs.snakeyaml")
+        relocate("com.google.gson", "io.github.kizio806.spectraevents.libs.gson")
+        relocate("com.google.errorprone", "io.github.kizio806.spectraevents.libs.errorprone")
+        relocate("org.slf4j", "io.github.kizio806.spectraevents.libs.slf4j")
         from(rootProject.file("LICENSE")) {
             into("META-INF")
             rename { "LICENSE.txt" }

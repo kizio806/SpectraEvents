@@ -9,6 +9,15 @@ icon: icon.png
 api-version: '26.1'
 folia-supported: true
 load: POSTWORLD
+softdepend:
+  - PlaceholderAPI
+  - WorldGuard
+  - Vault
+  - LuckPerms
+  - Nexo
+  - Oraxen
+  - ItemsAdder
+  - MiniPlaceholders
 
 permissions:
   spectraevents.admin:
@@ -24,6 +33,7 @@ permissions:
       spectraevents.doctor: true
       spectraevents.integrations: true
       spectraevents.rewards.claim: true
+      spectraevents.rewards.reconcile: true
       spectraevents.schedule: true
       spectraevents.admin.assets: true
       spectraevents.admin.model: true
@@ -121,6 +131,10 @@ permissions:
   spectraevents.rewards.claim:
     description: "Allows a player to list and claim their own durable rewards."
     default: true
+
+  spectraevents.rewards.reconcile:
+    description: "Allows reconciling ambiguous reward delivery claims."
+    default: op
 
   spectraevents.schedule:
     description: "Allows listing and reloading configured event schedules."

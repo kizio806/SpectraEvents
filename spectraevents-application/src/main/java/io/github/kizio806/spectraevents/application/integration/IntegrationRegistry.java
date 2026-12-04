@@ -18,19 +18,19 @@ public final class IntegrationRegistry {
     }
   }
 
-  public void register(String name, IntegrationState state, String details) {
+  public synchronized void register(String name, IntegrationState state, String details) {
     integrations.put(name.toLowerCase(Locale.ROOT), new IntegrationInfo(name, state, details));
   }
 
-  public Optional<IntegrationInfo> get(String name) {
+  public synchronized Optional<IntegrationInfo> get(String name) {
     return Optional.ofNullable(integrations.get(name.toLowerCase(Locale.ROOT)));
   }
 
-  public Map<String, IntegrationInfo> getAll() {
-    return Collections.unmodifiableMap(integrations);
+  public synchronized Map<String, IntegrationInfo> getAll() {
+    return Collections.unmodifiableMap(new LinkedHashMap<>(integrations));
   }
 
-  public long activeCount() {
+  public synchronized long activeCount() {
     return integrations.values().stream().filter(i -> i.state() == IntegrationState.ACTIVE).count();
   }
 

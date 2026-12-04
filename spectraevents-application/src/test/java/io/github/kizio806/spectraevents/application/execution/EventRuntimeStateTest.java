@@ -259,4 +259,59 @@ class EventRuntimeStateTest {
     state.setBossEntityId("boss_uuid");
     assertEquals("boss_uuid", state.bossEntityId().get());
   }
+
+  @Test
+  void concurrentApplyClampedDamageNeverBreachesHealthFloor() throws Exception {
+    EventRuntimeState state = new EventRuntimeState(EventInstanceId.generate());
+    state.setHealth(new Health(100, 100));
+    int threads = 8;
+    int iterationsPerThread = 50;
+    try (var executor = java.util.concurrent.Executors.newFixedThreadPool(threads)) {
+      java.util.List<java.util.concurrent.Callable<Integer>> tasks = new java.util.ArrayList<>();
+      for (int t = 0; t < threads; t++) {
+        tasks.add(
+            () -> {
+              int total = 0;
+              for (int i = 0; i < iterationsPerThread; i++) {
+                var result = state.applyClampedDamage(5, 25);
+                if (result != null) {
+                  total += result.appliedDamage();
+                }
+              }
+              return total;
+            });
+      }
+      var futures = executor.invokeAll(tasks);
+      int totalApplied = 0;
+      for (var future : futures) {
+        totalApplied += future.get();
+      }
+      assertEquals(75, totalApplied);
+      assertEquals(25, state.currentHealth());
+    }
+  }
+
+  @Test
+  void concurrentIncrementHitsAtomicallyPreservesExactCount() throws Exception {
+    EventRuntimeState state = new EventRuntimeState(EventInstanceId.generate());
+    state.setHitCounter(new HitCounter(0, 500));
+    int threads = 8;
+    int hitsPerThread = 50;
+    try (var executor = java.util.concurrent.Executors.newFixedThreadPool(threads)) {
+      java.util.List<java.util.concurrent.Callable<Void>> tasks = new java.util.ArrayList<>();
+      for (int t = 0; t < threads; t++) {
+        tasks.add(
+            () -> {
+              for (int i = 0; i < hitsPerThread; i++) {
+                state.incrementHitsAtomically(1);
+              }
+              return null;
+            });
+      }
+      for (var future : executor.invokeAll(tasks)) {
+        future.get();
+      }
+      assertEquals(400, state.hitCounter().current());
+    }
+  }
 }

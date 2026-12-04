@@ -32,6 +32,10 @@ public final class SemVer implements Comparable<SemVer> {
     if (cleaned.startsWith("v") || cleaned.startsWith("V")) {
       cleaned = cleaned.substring(1);
     }
+    int plusIndex = cleaned.indexOf('+');
+    if (plusIndex != -1) {
+      cleaned = cleaned.substring(0, plusIndex);
+    }
 
     String coreStr = cleaned;
     String preReleaseStr = null;
@@ -137,10 +141,13 @@ public final class SemVer implements Comparable<SemVer> {
   }
 
   private static int parseSafeInt(String str) {
+    if (!isNumeric(str)) {
+      throw new IllegalArgumentException("Invalid numeric version segment: " + str);
+    }
     try {
       return Integer.parseInt(str);
     } catch (NumberFormatException e) {
-      return 0;
+      throw new IllegalArgumentException("Version segment out of range: " + str, e);
     }
   }
 
@@ -154,7 +161,15 @@ public final class SemVer implements Comparable<SemVer> {
 
   @Override
   public int hashCode() {
-    return Objects.hash(major, minor, patch, preRelease);
+    if (preRelease == null) {
+      return Objects.hash(major, minor, patch, null);
+    }
+    String[] tokens = DOT.split(preRelease, -1);
+    Object[] normalized = new Object[tokens.length];
+    for (int i = 0; i < tokens.length; i++) {
+      normalized[i] = isNumeric(tokens[i]) ? parseSafeInt(tokens[i]) : tokens[i];
+    }
+    return Objects.hash(major, minor, patch, java.util.Arrays.asList(normalized));
   }
 
   @Override

@@ -14,22 +14,18 @@ event.
 - Paper, Purpur, Folia, Spigot, and CraftBukkit compatibility tracked by exact tested rows.
 - Six locale catalogs and operator diagnostics.
 
-## Current beta status
+## Current release (`1.0.0+mc26.x`)
 
-`0.1.1-beta.2` is experimental and **not production-ready**. The next release is blocked until the
-repository closes the recorded reward, loot, official-bundle, asset, complete gameplay, and
-real-client evidence requirements. Review the
-[known limitations](https://github.com/kizio806/SpectraEvents/wiki/Known-Limitations) before testing.
-
-The intended official set is Airdrop, Meteor, Metin, Piñata, and Boss Portal. They use the same
-engine primitives available to custom definitions; they are not five hardcoded systems. Their
-presence in source does not mean each event is release-ready.
+`1.0.0+mc26.x` ships the five official data-driven event bundles (`airdrop`, `boss-portal`,
+`meteor`, `metin`, and `pinata`) built from the same reusable phases, triggers, conditions,
+actions, models, animations, and durable SQLite reward mailbox available to custom definitions.
 
 ## Compatibility
 
-Current server artifacts require Java 25. The declared beta band is Paper/Purpur and
-Spigot/CraftBukkit 26.1–26.3, plus Folia 26.1–26.2. Folia 26.3 is refused before initialization until
-an exact runtime passes the complete compatibility suite.
+Current server artifacts require Java 25 and target Minecraft `26.1–26.3` across Paper, Purpur,
+Folia, Spigot, and CraftBukkit. Review the
+[known limitations](https://github.com/kizio806/SpectraEvents/wiki/Known-Limitations) and the
+compatibility matrix before deployment.
 
 ## Links
 

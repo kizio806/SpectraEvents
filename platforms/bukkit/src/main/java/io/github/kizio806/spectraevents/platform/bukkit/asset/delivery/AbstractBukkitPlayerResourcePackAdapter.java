@@ -97,11 +97,18 @@ public abstract class AbstractBukkitPlayerResourcePackAdapter implements Listene
   }
 
   protected static byte[] hexStringToByteArray(String s) {
+    if (s == null || (s.length() & 1) != 0) {
+      throw new IllegalArgumentException("Hex digest must have an even non-null length");
+    }
     int len = s.length();
     byte[] data = new byte[len / 2];
     for (int i = 0; i < len; i += 2) {
-      data[i / 2] =
-          (byte) ((Character.digit(s.charAt(i), 16) << 4) + Character.digit(s.charAt(i + 1), 16));
+      int hi = Character.digit(s.charAt(i), 16);
+      int lo = Character.digit(s.charAt(i + 1), 16);
+      if (hi < 0 || lo < 0) {
+        throw new IllegalArgumentException("Invalid hexadecimal character in digest");
+      }
+      data[i / 2] = (byte) ((hi << 4) + lo);
     }
     return data;
   }

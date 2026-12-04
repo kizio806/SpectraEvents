@@ -1,5 +1,6 @@
 package io.github.kizio806.spectraevents.platform.paper.render;
 
+import io.github.kizio806.spectraevents.application.model.runtime.DiscoveredModelEntity;
 import io.github.kizio806.spectraevents.application.model.runtime.ModelRuntimeId;
 import io.github.kizio806.spectraevents.application.model.runtime.RenderedModelHandle;
 import io.github.kizio806.spectraevents.application.model.runtime.RenderedPartHandle;
@@ -12,12 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.TextDisplay;
@@ -108,18 +109,45 @@ public class PaperModelRenderer extends AbstractBukkitModelRenderer {
     boolean removed = activeHandles.remove(handle.runtimeId()) != null;
     inFlightTransforms.remove(handle.runtimeId());
 
-    World world = Bukkit.getWorld(handle.anchor().worldName());
-    if (world != null) {
-      Location loc =
-          new Location(world, handle.anchor().x(), handle.anchor().y(), handle.anchor().z());
-      if (!plugin.isEnabled()) {
-        removeEntities(handle);
-        return removed;
-      }
-      Bukkit.getRegionScheduler().execute(plugin, loc, () -> removeEntities(handle));
-      return removed;
+    for (RenderedPartHandle partHandle : handle.parts().values()) {
+      scheduleEntityRemoval(partHandle.entityUuid());
     }
-    return false;
+    for (UUID interactionUuid : handle.interactions().values()) {
+      scheduleEntityRemoval(interactionUuid);
+    }
+    return removed;
+  }
+
+  private void scheduleEntityRemoval(UUID entityUuid) {
+    Entity entity = Bukkit.getEntity(entityUuid);
+    if (entity == null) {
+      return;
+    }
+    if (!plugin.isEnabled() || entity.getScheduler() == null) {
+      if (entity.isValid()) {
+        entity.remove();
+      }
+      return;
+    }
+    entity
+        .getScheduler()
+        .execute(
+            plugin,
+            () -> {
+              if (entity.isValid()) {
+                entity.remove();
+              }
+            },
+            null,
+            1);
+  }
+
+  @Override
+  public List<DiscoveredModelEntity> reconcileEntities() {
+    if (Bukkit.getServer() != null && "Folia".equalsIgnoreCase(Bukkit.getServer().getName())) {
+      return List.of();
+    }
+    return super.reconcileEntities();
   }
 
   @Override

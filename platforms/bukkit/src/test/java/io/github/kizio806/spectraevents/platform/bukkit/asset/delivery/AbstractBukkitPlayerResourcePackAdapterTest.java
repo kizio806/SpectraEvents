@@ -15,7 +15,6 @@ import io.github.kizio806.spectraevents.application.asset.delivery.ResourcePackD
 import io.github.kizio806.spectraevents.application.asset.delivery.ResourcePackDescriptorCache;
 import io.github.kizio806.spectraevents.application.config.locale.FileSystemLocaleLoader;
 import io.github.kizio806.spectraevents.application.config.locale.LocaleCatalog;
-import io.github.kizio806.spectraevents.platform.bukkit.compat.BukkitPlatformBridge;
 import java.io.IOException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
@@ -140,7 +139,9 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
     UUID playerId = UUID.randomUUID();
     Player player = createMockPlayer(playerId);
 
-    PlayerJoinEvent joinEvent = BukkitPlatformBridge.createPlayerJoinEvent(player);
+    PlayerJoinEvent joinEvent =
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
+            .createPlayerJoinEvent(player);
     adapter.onJoin(joinEvent);
     assertTrue(adapter.sent.get());
     assertEquals(PlayerResourcePackState.REQUESTED, service.getState(playerId));
@@ -152,7 +153,9 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
     assertTrue(adapter.kicked.get());
     assertEquals(PlayerResourcePackState.DECLINED, service.getState(playerId));
 
-    PlayerQuitEvent quitEvent = BukkitPlatformBridge.createPlayerQuitEvent(player);
+    PlayerQuitEvent quitEvent =
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
+            .createPlayerQuitEvent(player);
     adapter.onQuit(quitEvent);
     assertEquals(PlayerResourcePackState.NOT_REQUESTED, service.getState(playerId));
   }
@@ -234,7 +237,9 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
     assertFalse(adapter.kicked.get());
 
     adapter.onQuit(null);
-    adapter.onQuit(BukkitPlatformBridge.createPlayerQuitEvent(createMockPlayer(UUID.randomUUID())));
+    adapter.onQuit(
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
+            .createPlayerQuitEvent(createMockPlayer(UUID.randomUUID())));
   }
 
   @Test

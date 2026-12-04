@@ -6,9 +6,10 @@ plugins {
 
 dependencies {
     api(project(":spectraevents-application"))
-    implementation("org.xerial:sqlite-jdbc:3.45.1.0")
-    testImplementation("org.xerial:sqlite-jdbc:3.45.1.0")
+    implementation(libs.sqlite.jdbc)
+    testImplementation(libs.sqlite.jdbc)
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.archunit.junit5)
 }
 
 tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
@@ -18,7 +19,7 @@ tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
             limit {
                 counter = "INSTRUCTION"
                 value = "COVEREDRATIO"
-                minimum = "0.80".toBigDecimal()
+                minimum = "0.85".toBigDecimal()
             }
         }
     }

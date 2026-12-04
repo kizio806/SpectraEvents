@@ -26,8 +26,11 @@ import org.junit.jupiter.api.Test;
  * Benchmark for SQLite persistence. Run this via gradle to measure before/after performance:
  * ./gradlew :adapters:storage-sqlite:test --tests
  * "io.github.kizio806.spectraevents.adapter.storage.sqlite.SQLiteConcurrencyBenchmarkTest"
- * -Dbenchmark=true
+ * -Dspectraevents.benchmarks=true
  */
+@org.junit.jupiter.api.condition.EnabledIfSystemProperty(
+    named = "spectraevents.benchmarks",
+    matches = "true")
 public class SQLiteConcurrencyBenchmarkTest {
   private Path dbPath;
   private SQLiteEventInstanceRepository repository;

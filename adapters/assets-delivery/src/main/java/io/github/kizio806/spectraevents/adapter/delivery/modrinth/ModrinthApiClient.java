@@ -35,49 +35,57 @@ public class ModrinthApiClient {
   /** Fetch project versions matching loaders and game_versions. */
   public CompletableFuture<String> getProjectVersions(
       String projectId, String loader, String gameVersion) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          String encodedLoader =
-              java.net.URLEncoder.encode(
-                  "[\"" + loader + "\"]", java.nio.charset.StandardCharsets.UTF_8);
-          String encodedGameVersion =
-              java.net.URLEncoder.encode(
-                  "[\"" + gameVersion + "\"]", java.nio.charset.StandardCharsets.UTF_8);
-          String url =
-              String.format(
-                  "%s/project/%s/version?loaders=%s&game_versions=%s",
-                  apiBase,
-                  java.net.URLEncoder.encode(projectId, java.nio.charset.StandardCharsets.UTF_8),
-                  encodedLoader,
-                  encodedGameVersion);
+    String encodedLoader =
+        java.net.URLEncoder.encode("[\"" + loader + "\"]", java.nio.charset.StandardCharsets.UTF_8);
+    String encodedGameVersion =
+        java.net.URLEncoder.encode(
+            "[\"" + gameVersion + "\"]", java.nio.charset.StandardCharsets.UTF_8);
+    String url =
+        String.format(
+            "%s/project/%s/version?loaders=%s&game_versions=%s",
+            apiBase,
+            java.net.URLEncoder.encode(projectId, java.nio.charset.StandardCharsets.UTF_8),
+            encodedLoader,
+            encodedGameVersion);
 
-          HttpRequest request =
-              HttpRequest.newBuilder()
-                  .uri(URI.create(url))
-                  .header("User-Agent", userAgent)
-                  .timeout(Duration.ofSeconds(10))
-                  .GET()
-                  .build();
+    HttpRequest request =
+        HttpRequest.newBuilder()
+            .uri(URI.create(url))
+            .header("User-Agent", userAgent)
+            .timeout(Duration.ofSeconds(10))
+            .GET()
+            .build();
 
-          try {
-            HttpResponse<String> response =
-                httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            final int statusOk = 200;
-            final int statusNotFound = 404;
-            if (response.statusCode() == statusOk) {
-              return response.body();
-            } else if (response.statusCode() == statusNotFound) {
-              throw new IllegalStateException("Modrinth project not found: " + projectId);
-            } else {
-              throw new IllegalStateException(
-                  "Modrinth API returned status " + response.statusCode());
-            }
-          } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while contacting Modrinth API", e);
-          } catch (java.io.IOException e) {
-            throw new IllegalStateException("Failed to contact Modrinth API", e);
-          }
-        });
+    return httpClient
+        .sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        .handle(
+            (response, failure) -> {
+              if (failure != null) {
+                Throwable cause =
+                    failure instanceof java.util.concurrent.CompletionException
+                            && failure.getCause() != null
+                        ? failure.getCause()
+                        : failure;
+                if (cause instanceof InterruptedException) {
+                  Thread.currentThread().interrupt();
+                  throw new IllegalStateException(
+                      "Interrupted while contacting Modrinth API", cause);
+                }
+                if (cause instanceof RuntimeException runtimeException) {
+                  throw runtimeException;
+                }
+                throw new IllegalStateException("Failed to contact Modrinth API", cause);
+              }
+              final int statusOk = 200;
+              final int statusNotFound = 404;
+              if (response.statusCode() == statusOk) {
+                return response.body();
+              } else if (response.statusCode() == statusNotFound) {
+                throw new IllegalStateException("Modrinth project not found: " + projectId);
+              } else {
+                throw new IllegalStateException(
+                    "Modrinth API returned status " + response.statusCode());
+              }
+            });
   }
 }

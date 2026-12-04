@@ -1,6 +1,5 @@
 package io.github.kizio806.spectraevents.platform.bukkit.compat;
 
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -10,19 +9,12 @@ import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.Server;
-import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
-import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.plugin.java.JavaPluginLoader;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 
@@ -42,8 +34,6 @@ public final class BukkitPlatformBridge {
   private static final boolean HAS_ADVENTURE_INVENTORY;
   private static final boolean HAS_ADVENTURE_TEXT_DISPLAY;
   private static final boolean HAS_ADVENTURE_ITEM_META;
-  private static final Constructor<PlayerJoinEvent> ADVENTURE_JOIN_CONSTRUCTOR;
-  private static final Constructor<PlayerQuitEvent> ADVENTURE_QUIT_CONSTRUCTOR;
 
   static {
     boolean advItem = false;
@@ -89,22 +79,6 @@ public final class BukkitPlatformBridge {
       // Paper Adventure TextDisplay text unavailable
     }
     HAS_ADVENTURE_TEXT_DISPLAY = advText;
-
-    Constructor<PlayerJoinEvent> joinCtor = null;
-    try {
-      joinCtor = PlayerJoinEvent.class.getConstructor(Player.class, Component.class);
-    } catch (ReflectiveOperationException ignored) {
-      // Legacy join constructor fallback
-    }
-    ADVENTURE_JOIN_CONSTRUCTOR = joinCtor;
-
-    Constructor<PlayerQuitEvent> quitCtor = null;
-    try {
-      quitCtor = PlayerQuitEvent.class.getConstructor(Player.class, Component.class);
-    } catch (ReflectiveOperationException ignored) {
-      // Legacy quit constructor fallback
-    }
-    ADVENTURE_QUIT_CONSTRUCTOR = quitCtor;
   }
 
   private BukkitPlatformBridge() {}
@@ -265,61 +239,6 @@ public final class BukkitPlatformBridge {
     }
   }
 
-  /**
-   * Creates a {@link PlayerJoinEvent} safely in test or runtime contexts, selecting modern or
-   * legacy constructors.
-   */
-  public static PlayerJoinEvent createPlayerJoinEvent(Player player) {
-    Objects.requireNonNull(player, "player");
-    if (ADVENTURE_JOIN_CONSTRUCTOR != null) {
-      try {
-        return ADVENTURE_JOIN_CONSTRUCTOR.newInstance(player, Component.text("joined"));
-      } catch (ReflectiveOperationException ignored) {
-        // Fallback to legacy constructor
-      }
-    }
-    try {
-      Constructor<PlayerJoinEvent> ctor =
-          PlayerJoinEvent.class.getConstructor(Player.class, String.class);
-      return ctor.newInstance(player, "joined");
-    } catch (ReflectiveOperationException exception) {
-      throw new LinkageError("Failed to instantiate PlayerJoinEvent on this platform", exception);
-    }
-  }
-
-  /**
-   * Creates a {@link PlayerQuitEvent} safely in test or runtime contexts, selecting modern or
-   * legacy constructors.
-   */
-  public static PlayerQuitEvent createPlayerQuitEvent(Player player) {
-    Objects.requireNonNull(player, "player");
-    if (ADVENTURE_QUIT_CONSTRUCTOR != null) {
-      try {
-        return ADVENTURE_QUIT_CONSTRUCTOR.newInstance(player, Component.text("left"));
-      } catch (ReflectiveOperationException ignored) {
-        // Fallback to legacy constructor
-      }
-    }
-    try {
-      Constructor<PlayerQuitEvent> ctor =
-          PlayerQuitEvent.class.getConstructor(Player.class, String.class);
-      return ctor.newInstance(player, "left");
-    } catch (ReflectiveOperationException exception) {
-      throw new LinkageError("Failed to instantiate PlayerQuitEvent on this platform", exception);
-    }
-  }
-
-  /** Reflectively instantiates {@link JavaPluginLoader} in test contexts. */
-  public static JavaPluginLoader createJavaPluginLoader(Server server) {
-    Objects.requireNonNull(server, "server");
-    try {
-      Constructor<JavaPluginLoader> ctor = JavaPluginLoader.class.getConstructor(Server.class);
-      return ctor.newInstance(server);
-    } catch (ReflectiveOperationException exception) {
-      throw new LinkageError("Failed to reflectively instantiate JavaPluginLoader", exception);
-    }
-  }
-
   /** Sets the display name on an {@link ItemMeta} using Adventure or legacy string. */
   public static void setItemDisplayName(ItemMeta meta, Component name) {
     Objects.requireNonNull(meta, "meta");
@@ -457,22 +376,6 @@ public final class BukkitPlatformBridge {
         throw new IllegalStateException(
             "Failed to register scoreboard objective on this platform", innerEx);
       }
-    }
-  }
-
-  /** Creates an {@link EntityDamageByEntityEvent} safely across Paper and Spigot versions. */
-  public static EntityDamageByEntityEvent createEntityDamageByEntityEvent(
-      Entity damager, Entity victim, DamageSource damageSource, double damage) {
-    Objects.requireNonNull(damager, "damager");
-    Objects.requireNonNull(victim, "victim");
-    try {
-      Constructor<EntityDamageByEntityEvent> ctor =
-          EntityDamageByEntityEvent.class.getConstructor(
-              Entity.class, Entity.class, DamageCause.class, DamageSource.class, double.class);
-      return ctor.newInstance(damager, victim, DamageCause.ENTITY_ATTACK, damageSource, damage);
-    } catch (ReflectiveOperationException exception) {
-      throw new LinkageError(
-          "Failed to reflectively instantiate EntityDamageByEntityEvent", exception);
     }
   }
 }

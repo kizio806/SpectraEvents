@@ -10,7 +10,6 @@ import io.github.kizio806.spectraevents.application.asset.ImportedAssetModelRegi
 import io.github.kizio806.spectraevents.application.asset.ResourcePackBuilder;
 import io.github.kizio806.spectraevents.application.config.DataDirectoryLayout;
 import io.github.kizio806.spectraevents.application.config.loader.DefinitionLoadResult;
-import io.github.kizio806.spectraevents.application.config.locale.FileSystemLocaleLoader;
 import io.github.kizio806.spectraevents.application.config.locale.LocaleCatalog;
 import io.github.kizio806.spectraevents.application.integration.IntegrationInitializationContext;
 import io.github.kizio806.spectraevents.application.model.animation.runtime.ModelAnimationActionService;
@@ -32,7 +31,6 @@ import io.github.kizio806.spectraevents.platform.spigot.command.SpigotMainComman
 import io.github.kizio806.spectraevents.platform.spigot.interaction.SpigotEventRouter;
 import io.github.kizio806.spectraevents.platform.spigot.lifecycle.SpigotEntityReconciler;
 import io.github.kizio806.spectraevents.platform.spigot.render.SpigotModelRenderer;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -67,26 +65,20 @@ public final class SpigotBootstrap implements BukkitBootstrapLifecycle {
                 + " starting on Spigot/Bukkit");
 
     Path dataDirectory = plugin.getDataFolder().toPath();
-    DataDirectoryLayout dataLayout;
-    try {
-      dataLayout = DataDirectoryLayout.prepare(dataDirectory);
-    } catch (IOException exception) {
-      throw new IllegalStateException(
-          "Could not prepare the SpectraEvents data directory", exception);
-    }
-    LocaleCatalog locales;
-    try {
-      locales =
-          new FileSystemLocaleLoader(dataLayout.root())
-              .loadConfiguredCatalog(dataLayout.configFile());
-    } catch (IOException exception) {
-      throw new IllegalStateException(
-          "Could not prepare the SpectraEvents locale catalog", exception);
-    }
+    DataDirectoryLayout dataLayout =
+        io.github.kizio806.spectraevents.platform.bukkit.lifecycle.BukkitBootstrapSupport
+            .prepareDataDirectory(dataDirectory);
+    LocaleCatalog locales =
+        io.github.kizio806.spectraevents.platform.bukkit.lifecycle.BukkitBootstrapSupport
+            .loadLocaleCatalog(dataLayout);
     repository = new SQLiteEventInstanceRepository(dataLayout.databaseFile());
     repository.initialize();
 
-    SpigotModelRenderer renderer = new SpigotModelRenderer(plugin);
+    SpigotModelRenderer renderer =
+        new SpigotModelRenderer(
+            plugin,
+            io.github.kizio806.spectraevents.platform.bukkit.lifecycle.BukkitBootstrapSupport
+                .defaultCustomItemProvider());
     actionAdapter = new SpigotActionAdapter(plugin, adventure, locales);
     SpigotEntityReconciler reconciler = new SpigotEntityReconciler(plugin, actionAdapter);
     SpigotEventTaskScheduler scheduler = new SpigotEventTaskScheduler(plugin);
@@ -174,7 +166,9 @@ public final class SpigotBootstrap implements BukkitBootstrapLifecycle {
                 plugin,
                 repository,
                 application.executionEngine(),
-                (player, task) -> Bukkit.getScheduler().runTask(plugin, task)),
+                (player, task) -> Bukkit.getScheduler().runTask(plugin, task),
+                (entity, task) -> Bukkit.getScheduler().runTask(plugin, task),
+                actionAdapter.itemProviders()),
             plugin);
 
     Path updateDir = plugin.getDataFolder().toPath().resolve("update");
@@ -187,6 +181,7 @@ public final class SpigotBootstrap implements BukkitBootstrapLifecycle {
         new AdminGuiController(
             application.definitionRegistry(),
             repository,
+            application.stateStore(),
             application.integrationRegistry(),
             updateService,
             application.orchestrationService(),
@@ -285,9 +280,15 @@ public final class SpigotBootstrap implements BukkitBootstrapLifecycle {
   }
 
   private void extractBundledTemplates() {
-    Path target = dataDirectory().resolve("templates").resolve("metin.spectra.zip");
-    if (!java.nio.file.Files.exists(target)) {
-      plugin.saveResource("templates/metin.spectra.zip", false);
+    for (String id :
+        io.github.kizio806.spectraevents.application.template.OfficialEventBundles.ids()) {
+      String resourcePath =
+          io.github.kizio806.spectraevents.application.template.OfficialEventBundles.resourcePath(
+              id);
+      Path target = dataDirectory().resolve(resourcePath);
+      if (!java.nio.file.Files.exists(target)) {
+        plugin.saveResource(resourcePath, false);
+      }
     }
   }
 

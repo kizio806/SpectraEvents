@@ -162,9 +162,23 @@ public final class PaperActionAdapter extends AbstractBukkitActionAdapter {
   protected void registerSpawnedEntity(EventInstanceId instanceId, Entity entity) {
     cleaner.registerCustomCleanup(
         instanceId,
+        () ->
+            regionScheduler.executeFor(
+                entity,
+                () -> {
+                  if (entity.isValid()) {
+                    entity.remove();
+                  }
+                }));
+  }
+
+  @Override
+  protected void runForPlayer(Player player, Runnable action) {
+    regionScheduler.executeFor(
+        player,
         () -> {
-          if (entity.isValid()) {
-            entity.remove();
+          if (player.isOnline()) {
+            action.run();
           }
         });
   }

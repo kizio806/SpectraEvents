@@ -91,32 +91,34 @@ public class AnimationRuntimeService {
 
     // Deterministic Conflict Policy: Stop any existing active playback of the same animation on
     // this model handle
-    List<ActiveAnimation> existingList = activeRegistry.findByModelHandle(handle);
-    for (ActiveAnimation existing : existingList) {
-      if (existing
-          .compiledAnimation()
-          .definition()
-          .id()
-          .equals(compiledAnimation.definition().id())) {
-        stop(existing.playbackId());
+    synchronized (playbackLock) {
+      List<ActiveAnimation> existingList = activeRegistry.findByModelHandle(handle);
+      for (ActiveAnimation existing : existingList) {
+        if (existing
+            .compiledAnimation()
+            .definition()
+            .id()
+            .equals(compiledAnimation.definition().id())) {
+          stop(existing.playbackId());
+        }
       }
+
+      AnimationPlaybackId playbackId = AnimationPlaybackId.random();
+      ActiveAnimation activeAnim =
+          new ActiveAnimation(
+              playbackId,
+              handle,
+              compiledAnimation,
+              options.speed(),
+              options.loopMode(),
+              options.maxLoops(),
+              options.recoveryPolicy(),
+              options.cueListener());
+
+      activeRegistry.register(activeAnim);
+      stepAnimation(activeAnim);
+      return playbackId;
     }
-
-    AnimationPlaybackId playbackId = AnimationPlaybackId.random();
-    ActiveAnimation activeAnim =
-        new ActiveAnimation(
-            playbackId,
-            handle,
-            compiledAnimation,
-            options.speed(),
-            options.loopMode(),
-            options.maxLoops(),
-            options.recoveryPolicy(),
-            options.cueListener());
-
-    activeRegistry.register(activeAnim);
-    stepAnimation(activeAnim);
-    return playbackId;
   }
 
   /**

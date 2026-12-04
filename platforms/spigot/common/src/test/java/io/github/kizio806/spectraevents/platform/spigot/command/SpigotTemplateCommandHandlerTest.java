@@ -322,7 +322,7 @@ class SpigotTemplateCommandHandlerTest {
     assertEquals(List.of("list", "install"), completions);
 
     List<String> installCompletions = handler.tabComplete(sender, new String[] {"install", "m"});
-    assertEquals(List.of("metin"), installCompletions);
+    assertEquals(List.of("meteor", "metin"), installCompletions);
 
     List<String> nonInstallTwoArgCompletions =
         handler.tabComplete(sender, new String[] {"other", "m"});

@@ -58,10 +58,8 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
     super(locales);
     this.plugin = Objects.requireNonNull(plugin, "plugin");
     this.adventure = Objects.requireNonNull(adventure, "adventure");
-    this.bossBarManager =
-        new SpigotBossBarManager((tmpl, inst) -> renderLegacyTemplate(tmpl, inst, null));
-    this.scoreboardManager =
-        new SpigotScoreboardManager((tmpl, inst) -> renderLegacyTemplate(tmpl, inst, null));
+    this.bossBarManager = new SpigotBossBarManager(this::renderLegacyTemplate);
+    this.scoreboardManager = new SpigotScoreboardManager(this::renderLegacyTemplate);
 
     registerItemProvider(new NexoItemProvider());
     registerItemProvider(new OraxenItemProvider());
@@ -115,6 +113,9 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
     for (EventInstanceId id : List.copyOf(ownedEntities.keySet())) {
       cleanupEvent(id);
     }
+    if (modelRuntimeService != null) {
+      modelRuntimeService.removeAll();
+    }
     bossBarManager.shutdown();
     scoreboardManager.shutdown();
   }
@@ -146,10 +147,13 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
   public void refreshHud(EventInstance instance, EventRuntimeState state) {
     AsyncFutures.discard(
         executeSync(
+            instance.id(),
             () -> {
               String progressMode = bossBarManager.getProgressMode(instance.id());
               bossBarManager.refreshHud(
-                  instance, BukkitBossBarProgressCalculator.calculateFloat(state, progressMode));
+                  instance,
+                  state,
+                  BukkitBossBarProgressCalculator.calculateFloat(state, progressMode));
             }));
   }
 
@@ -160,7 +164,12 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
 
   private String renderLegacyTemplate(
       String template, EventInstance instance, EventRuntimeState state) {
-    return resolveDisplayTemplate(template, instance, state).replaceAll("<[^>]*>", "");
+    String resolved = resolveDisplayTemplate(template, instance, state);
+    if (resolved == null || resolved.isEmpty()) {
+      return "";
+    }
+    return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
+        .serialize(MiniMessage.miniMessage().deserialize(resolved));
   }
 
   @Override
@@ -245,21 +254,21 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
   @Override
   protected CompletableFuture<Boolean> executeAt(
       EventInstanceId instanceId, Location location, Runnable action) {
-    return executeSync(action);
+    return executeSync(instanceId, action);
   }
 
   @Override
   protected CompletableFuture<Boolean> executeGlobal(EventInstanceId instanceId, Runnable action) {
-    return executeSync(action);
+    return executeSync(instanceId, action);
   }
 
   @Override
   protected CompletableFuture<Boolean> executeFor(
       EventInstanceId instanceId, Player player, Runnable action) {
-    return executeSync(action);
+    return executeSync(instanceId, action);
   }
 
-  private CompletableFuture<Boolean> executeSync(Runnable action) {
+  private CompletableFuture<Boolean> executeSync(EventInstanceId instanceId, Runnable action) {
     CompletableFuture<Boolean> future = new CompletableFuture<>();
     if (shuttingDown) {
       future.complete(false);
@@ -267,9 +276,9 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
     }
     org.bukkit.Server server = org.bukkit.Bukkit.getServer();
     if (server != null && !server.isPrimaryThread()) {
-      server.getScheduler().runTask(plugin, () -> runGuarded(null, action, future));
+      server.getScheduler().runTask(plugin, () -> runGuarded(instanceId, action, future));
     } else {
-      runGuarded(null, action, future);
+      runGuarded(instanceId, action, future);
     }
     return future;
   }
@@ -284,6 +293,7 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
     Objects.requireNonNull(state, "state");
     Objects.requireNonNull(action, "action");
     return executeSync(
+        instance.id(),
         () ->
             bossBarManager.showBossBar(
                 instance,
@@ -305,6 +315,7 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
     Objects.requireNonNull(state, "state");
     Objects.requireNonNull(action, "action");
     return executeSync(
+        instance.id(),
         () ->
             bossBarManager.updateBossBar(
                 instance,
@@ -323,7 +334,7 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
     Objects.requireNonNull(instance, "instance");
     Objects.requireNonNull(state, "state");
     Objects.requireNonNull(action, "action");
-    return executeSync(() -> bossBarManager.removeBossBar(instance.id()));
+    return executeSync(instance.id(), () -> bossBarManager.removeBossBar(instance.id()));
   }
 
   @Override
@@ -336,6 +347,7 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
     Objects.requireNonNull(state, "state");
     Objects.requireNonNull(action, "action");
     return executeSync(
+        instance.id(),
         () -> scoreboardManager.showScoreboard(instance, state, action.title(), action.lines()));
   }
 
@@ -348,7 +360,8 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
     Objects.requireNonNull(instance, "instance");
     Objects.requireNonNull(state, "state");
     Objects.requireNonNull(action, "action");
-    return executeSync(() -> scoreboardManager.updateScoreboard(instance, state, action.lines()));
+    return executeSync(
+        instance.id(), () -> scoreboardManager.updateScoreboard(instance, state, action.lines()));
   }
 
   @Override
@@ -360,7 +373,7 @@ public final class SpigotActionAdapter extends AbstractBukkitActionAdapter imple
     Objects.requireNonNull(instance, "instance");
     Objects.requireNonNull(state, "state");
     Objects.requireNonNull(action, "action");
-    return executeSync(() -> scoreboardManager.removeScoreboard(instance.id()));
+    return executeSync(instance.id(), () -> scoreboardManager.removeScoreboard(instance.id()));
   }
 
   @EventHandler

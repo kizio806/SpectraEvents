@@ -437,20 +437,29 @@ def run_workflow(
     first = ServerSession(work, server_jar)
     try:
         wait_ready(first)
-        template_archive = plugin_directory / "templates" / "metin.spectra.zip"
-        if not template_archive.is_file() or template_archive.stat().st_size == 0:
-            raise RuntimeError("Fresh install did not expose the bundled Metin template")
+        official_bundles = (
+            ("airdrop", "airdrop.yml", "airdrop_crate.bbmodel"),
+            ("boss-portal", "boss-portal.yml", "boss_portal.bbmodel"),
+            ("meteor", "meteor.yml", "meteor_core.bbmodel"),
+            ("metin", "metin.yml", "metin_stone.bbmodel"),
+            ("pinata", "pinata.yml", "pinata.bbmodel"),
+        )
+        for bundle_id, _, _ in official_bundles:
+            template_archive = plugin_directory / "templates" / f"{bundle_id}.spectra.zip"
+            if not template_archive.is_file() or template_archive.stat().st_size == 0:
+                raise RuntimeError(f"Fresh install did not expose the bundled {bundle_id} template")
         first.command("spectraevents template list")
-        first.wait_for(r"Bundled templates: metin", timeout=20)
-        first.command("spectraevents template install metin")
-        first.wait_for(r"Template metin is installed and validated\.", timeout=45)
-        if not (plugin_directory / "events" / "metin.yml").is_file():
-            raise RuntimeError("Template command did not install events/metin.yml")
-        if not (plugin_directory / "assets" / "source" / "metin_stone.bbmodel").is_file():
-            raise RuntimeError("Template command did not install Metin's model source")
+        first.wait_for(r"Bundled templates: airdrop, boss-portal, meteor, metin, pinata", timeout=20)
+        for bundle_id, event_file, model_file in official_bundles:
+            first.command(f"spectraevents template install {bundle_id}")
+            first.wait_for(rf"Template {re.escape(bundle_id)} is installed and validated\.", timeout=45)
+            if not (plugin_directory / "events" / event_file).is_file():
+                raise RuntimeError(f"Template command did not install events/{event_file}")
+            if not (plugin_directory / "assets" / "source" / model_file).is_file():
+                raise RuntimeError(f"Template command did not install {bundle_id}'s model source")
         first.command("spectraevents validate")
         first.wait_for(
-            r"(?:Validation complete: all 1 files are valid\.|Definitions validated=1 failed=0)",
+            r"(?:Validation complete: all 5 files are valid\.|Definitions validated=5 failed=0)",
             timeout=30,
         )
         generated_pack = (

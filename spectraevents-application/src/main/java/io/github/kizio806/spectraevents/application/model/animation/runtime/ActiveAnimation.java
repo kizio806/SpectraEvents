@@ -31,6 +31,7 @@ public class ActiveAnimation {
   private LoopMode loopMode;
   private int maxLoops;
   private int currentLoop;
+  private boolean pingPongForward;
   private RecoveryPolicy recoveryPolicy;
 
   private final Map<CompiledTrack, Integer> trackSegmentIndices = new HashMap<>();
@@ -54,7 +55,11 @@ public class ActiveAnimation {
 
     this.state = PlaybackState.PLAYING;
     this.currentTime = AnimationTime.ZERO;
+    if (!Float.isFinite(speed)) {
+      throw new IllegalArgumentException("Playback speed must be finite");
+    }
     this.speed = speed > 0.0f ? speed : 1.0f;
+    this.pingPongForward = true;
     this.loopMode = loopMode != null ? loopMode : compiledAnimation.definition().loopMode();
     this.maxLoops = maxLoops >= 0 ? maxLoops : compiledAnimation.definition().loopCount();
     this.currentLoop = 0;
@@ -176,8 +181,8 @@ public class ActiveAnimation {
   }
 
   public void setSpeed(float speed) {
-    if (speed <= 0.0f) {
-      throw new IllegalArgumentException("Speed must be positive");
+    if (!Float.isFinite(speed) || speed <= 0.0f) {
+      throw new IllegalArgumentException("Speed must be positive and finite");
     }
     this.speed = speed;
   }
@@ -207,34 +212,83 @@ public class ActiveAnimation {
     }
 
     long scaledNanos = (long) (deltaNanos * speed);
-    long newNanos = currentTime.nanoseconds() + scaledNanos;
     long durationNanos = compiledAnimation.definition().duration().toNanos();
 
-    checkCues(currentTime, AnimationTime.fromNanos(newNanos));
+    if (loopMode == LoopMode.PING_PONG) {
+      return advancePingPong(scaledNanos, durationNanos);
+    }
 
+    long newNanos = currentTime.nanoseconds() + scaledNanos;
     if (newNanos >= durationNanos) {
-      if (loopMode == LoopMode.LOOP || loopMode == LoopMode.PING_PONG) {
+      checkCues(currentTime, AnimationTime.fromNanos(durationNanos));
+      if (loopMode == LoopMode.LOOP) {
         currentLoop++;
         if (maxLoops > 0 && currentLoop >= maxLoops) {
           state = PlaybackState.COMPLETED;
           currentTime = AnimationTime.fromNanos(durationNanos);
           return true;
-        } else {
-          long overflow = newNanos % durationNanos;
-          currentTime = AnimationTime.fromNanos(overflow);
-          firedCueIds.clear();
-          resetTrackSegmentIndices();
-          return false;
         }
-      } else {
-        state = PlaybackState.COMPLETED;
-        currentTime = AnimationTime.fromNanos(durationNanos);
-        return true;
+        long overflow = newNanos % durationNanos;
+        currentTime = AnimationTime.fromNanos(overflow);
+        firedCueIds.clear();
+        resetTrackSegmentIndices();
+        checkCues(AnimationTime.ZERO, currentTime);
+        return false;
       }
-    } else {
+      state = PlaybackState.COMPLETED;
+      currentTime = AnimationTime.fromNanos(durationNanos);
+      return true;
+    }
+    checkCues(currentTime, AnimationTime.fromNanos(newNanos));
+    currentTime = AnimationTime.fromNanos(newNanos);
+    return false;
+  }
+
+  private boolean advancePingPong(long scaledNanos, long durationNanos) {
+    if (pingPongForward) {
+      long newNanos = currentTime.nanoseconds() + scaledNanos;
+      if (newNanos >= durationNanos) {
+        checkCues(currentTime, AnimationTime.fromNanos(durationNanos));
+        currentLoop++;
+        if (maxLoops > 0 && currentLoop >= maxLoops) {
+          state = PlaybackState.COMPLETED;
+          currentTime = AnimationTime.fromNanos(durationNanos);
+          return true;
+        }
+        long overflow = (newNanos - durationNanos) % durationNanos;
+        pingPongForward = false;
+        firedCueIds.clear();
+        resetTrackSegmentIndices();
+        currentTime = AnimationTime.fromNanos(durationNanos - overflow);
+        checkCues(currentTime, AnimationTime.fromNanos(durationNanos));
+        return false;
+      }
+      checkCues(currentTime, AnimationTime.fromNanos(newNanos));
       currentTime = AnimationTime.fromNanos(newNanos);
       return false;
     }
+
+    long newNanos = currentTime.nanoseconds() - scaledNanos;
+    if (newNanos <= 0) {
+      checkCues(AnimationTime.ZERO, currentTime);
+      currentLoop++;
+      if (maxLoops > 0 && currentLoop >= maxLoops) {
+        state = PlaybackState.COMPLETED;
+        currentTime = AnimationTime.ZERO;
+        return true;
+      }
+      long overflow = -newNanos % durationNanos;
+      pingPongForward = true;
+      firedCueIds.clear();
+      resetTrackSegmentIndices();
+      currentTime = AnimationTime.fromNanos(overflow);
+      checkCues(AnimationTime.ZERO, currentTime);
+      return false;
+    }
+    AnimationTime nextTime = AnimationTime.fromNanos(newNanos);
+    checkCues(nextTime, currentTime);
+    currentTime = nextTime;
+    return false;
   }
 
   private void checkCues(AnimationTime from, AnimationTime to) {

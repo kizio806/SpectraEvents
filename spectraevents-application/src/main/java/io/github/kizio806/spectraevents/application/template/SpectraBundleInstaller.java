@@ -6,6 +6,7 @@ import io.github.kizio806.spectraevents.application.config.registry.EventDefinit
 import io.github.kizio806.spectraevents.application.config.yaml.EventSpecYamlParser;
 import io.github.kizio806.spectraevents.application.update.SemVer;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -13,7 +14,10 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -29,10 +33,11 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /** Installs a self-contained, local Spectra Bundle v1 without overwriting server-owned content. */
 public final class SpectraBundleInstaller {
-  private static final String DEFAULT_SPECTRAEVENTS_VERSION = "0.1.1-beta.2";
+  private static final String DEFAULT_SPECTRAEVENTS_VERSION = "1.0.0+mc26.x";
   private static final long MAX_ARCHIVE_BYTES = 25_000_000L;
   private static final long MAX_TOTAL_BYTES = 32_000_000L;
   private static final int MAX_ENTRIES = 64;
+  private static final int STREAM_BUFFER_SIZE = 8192;
   private static final Pattern BUNDLE_ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,63}");
   private static final Pattern ASSET_PATH =
       Pattern.compile("models/[a-z0-9][a-z0-9._-]{0,63}\\.(bbmodel|spectra\\.zip)");
@@ -47,7 +52,9 @@ public final class SpectraBundleInstaller {
           "minimum-spectraevents-version",
           "event-definitions",
           "assets",
-          "dependencies");
+          "dependencies",
+          "compatibility",
+          "checksums");
 
   private final Path dataDirectory;
   private final String spectraEventsVersion;
@@ -83,6 +90,7 @@ public final class SpectraBundleInstaller {
     BundleManifest manifest = parseManifest(required(entries, "manifest.yml"));
     verifyMinimumVersion(manifest.minimumVersion());
     validateLayout(entries, manifest);
+    verifyChecksums(entries, manifest);
     validateDefinitions(entries, manifest);
 
     Path eventsDirectory = dataDirectory.resolve("events");
@@ -135,17 +143,30 @@ public final class SpectraBundleInstaller {
         if (entry.isDirectory()) {
           continue;
         }
-        byte[] bytes = zip.readAllBytes();
+        byte[] bytes = readEntryBounded(zip, MAX_TOTAL_BYTES - totalBytes);
         totalBytes += bytes.length;
-        if (totalBytes > MAX_TOTAL_BYTES) {
-          throw new IllegalArgumentException("Bundle exceeds the 32 MB expanded size limit");
-        }
         if (entries.putIfAbsent(name, bytes) != null) {
           throw new IllegalArgumentException("Bundle contains duplicate entry: " + name);
         }
       }
     }
     return Map.copyOf(entries);
+  }
+
+  private static byte[] readEntryBounded(ZipInputStream zip, long remainingBudget)
+      throws IOException {
+    ByteArrayOutputStream output = new ByteArrayOutputStream();
+    byte[] buffer = new byte[STREAM_BUFFER_SIZE];
+    long entryBytes = 0L;
+    int read;
+    while ((read = zip.read(buffer)) != -1) {
+      entryBytes += read;
+      if (entryBytes > remainingBudget) {
+        throw new IllegalArgumentException("Bundle exceeds the 32 MB expanded size limit");
+      }
+      output.write(buffer, 0, read);
+    }
+    return output.toByteArray();
   }
 
   private static void validateEntryName(String name) {
@@ -198,7 +219,53 @@ public final class SpectraBundleInstaller {
       throw new IllegalArgumentException(
           "Bundle dependencies are not installed locally yet: " + String.join(", ", dependencies));
     }
-    return new BundleManifest(id, version, minimumVersion, definitions, assets);
+    Map<String, String> checksums = parseChecksums(map.get("checksums"));
+    return new BundleManifest(id, version, minimumVersion, definitions, assets, checksums);
+  }
+
+  private static Map<String, String> parseChecksums(Object rawChecksums) {
+    if (rawChecksums == null) {
+      return Map.of();
+    }
+    if (!(rawChecksums instanceof Map<?, ?> rawMap)) {
+      throw new IllegalArgumentException("manifest.yml checksums must be a map");
+    }
+    Map<String, String> result = new LinkedHashMap<>();
+    for (Map.Entry<?, ?> entry : rawMap.entrySet()) {
+      String path = String.valueOf(entry.getKey());
+      String digest = entry.getValue() == null ? "" : String.valueOf(entry.getValue()).trim();
+      if (path.isBlank() || !digest.matches("[0-9a-fA-F]{64}")) {
+        throw new IllegalArgumentException(
+            "manifest.yml contains invalid sha256 checksum for " + path);
+      }
+      result.put(path, digest.toLowerCase(java.util.Locale.ROOT));
+    }
+    return Map.copyOf(result);
+  }
+
+  private static void verifyChecksums(Map<String, byte[]> entries, BundleManifest manifest) {
+    if (manifest.checksums().isEmpty()) {
+      return;
+    }
+    MessageDigest sha256;
+    try {
+      sha256 = MessageDigest.getInstance("SHA-256");
+    } catch (NoSuchAlgorithmException exception) {
+      throw new IllegalStateException("SHA-256 unavailable", exception);
+    }
+    for (Map.Entry<String, String> expected : manifest.checksums().entrySet()) {
+      byte[] bytes = required(entries, expected.getKey());
+      String actual = HexFormat.of().formatHex(sha256.digest(bytes));
+      if (!actual.equalsIgnoreCase(expected.getValue())) {
+        throw new IllegalArgumentException(
+            "Bundle checksum mismatch for "
+                + expected.getKey()
+                + ": expected "
+                + expected.getValue()
+                + ", got "
+                + actual);
+      }
+    }
   }
 
   private void verifyMinimumVersion(String minimumVersion) {
@@ -256,6 +323,14 @@ public final class SpectraBundleInstaller {
     if (!result.failures().isEmpty() || result.loaded().size() != sources.size()) {
       throw new IllegalArgumentException(
           "Bundle event definition is invalid: " + result.failures());
+    }
+    for (String asset : manifest.assets()) {
+      if (asset.endsWith(".bbmodel")) {
+        String content = new String(required(entries, asset), StandardCharsets.UTF_8).trim();
+        if (!content.startsWith("{") || !content.endsWith("}")) {
+          throw new IllegalArgumentException("Bundle .bbmodel asset is invalid JSON: " + asset);
+        }
+      }
     }
   }
 
@@ -319,7 +394,8 @@ public final class SpectraBundleInstaller {
       String version,
       String minimumVersion,
       List<String> eventDefinitions,
-      List<String> assets) {}
+      List<String> assets,
+      Map<String, String> checksums) {}
 
   public record InstallResult(
       String id, String version, List<Path> definitions, List<Path> assets) {

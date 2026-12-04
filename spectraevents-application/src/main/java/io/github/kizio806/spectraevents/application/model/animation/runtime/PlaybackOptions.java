@@ -16,8 +16,8 @@ public record PlaybackOptions(
   public static final PlaybackOptions DEFAULT = new PlaybackOptions(1.0f, null, -1, null, null);
 
   public PlaybackOptions {
-    if (speed <= 0.0f) {
-      throw new IllegalArgumentException("Playback speed must be positive");
+    if (!Float.isFinite(speed) || speed <= 0.0f) {
+      throw new IllegalArgumentException("Playback speed must be finite and positive");
     }
   }
 

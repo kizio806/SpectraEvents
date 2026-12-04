@@ -70,6 +70,29 @@ public final class EventRuntimeState {
     return this.health.updateAndGet(current -> current != null ? updateFn.apply(current) : null);
   }
 
+  public record DamageApplication(Health previous, Health updated, int appliedDamage) {}
+
+  public DamageApplication applyClampedDamage(int requestedDamage, int healthFloorPercent) {
+    if (requestedDamage < 1) {
+      return null;
+    }
+    while (true) {
+      Health current = this.health.get();
+      if (current == null) {
+        return null;
+      }
+      int floor = (int) Math.ceil(current.max() * (healthFloorPercent / 100.0d));
+      int appliedDamage = Math.min(requestedDamage, Math.max(0, current.current() - floor));
+      if (appliedDamage < 1) {
+        return null;
+      }
+      Health updated = current.damage(appliedDamage);
+      if (this.health.compareAndSet(current, updated)) {
+        return new DamageApplication(current, updated, appliedDamage);
+      }
+    }
+  }
+
   public HitCounter hitCounter() {
     return hitCounter.get();
   }
@@ -81,6 +104,21 @@ public final class EventRuntimeState {
   public HitCounter updateHitCounter(java.util.function.Function<HitCounter, HitCounter> updateFn) {
     return this.hitCounter.updateAndGet(
         current -> current != null ? updateFn.apply(current) : null);
+  }
+
+  public record HitIncrementResult(HitCounter previous, HitCounter updated) {}
+
+  public HitIncrementResult incrementHitsAtomically(int amount) {
+    while (true) {
+      HitCounter current = this.hitCounter.get();
+      if (current == null) {
+        return null;
+      }
+      HitCounter updated = current.addHits(amount);
+      if (this.hitCounter.compareAndSet(current, updated)) {
+        return new HitIncrementResult(current, updated);
+      }
+    }
   }
 
   public long lockedUntilMillis() {

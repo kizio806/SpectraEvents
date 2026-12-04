@@ -12,7 +12,7 @@ public class OraxenItemProvider implements CustomItemProvider {
     available =
         Bukkit.getServer() != null
             && Bukkit.getPluginManager() != null
-            && Bukkit.getPluginManager().getPlugin("Oraxen") != null;
+            && Bukkit.getPluginManager().isPluginEnabled("Oraxen");
   }
 
   @Override

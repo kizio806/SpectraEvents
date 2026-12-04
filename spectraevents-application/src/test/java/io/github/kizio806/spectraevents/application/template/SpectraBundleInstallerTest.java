@@ -298,7 +298,7 @@ class SpectraBundleInstallerTest {
         Map.of(
             "manifest.yml", manifest3.getBytes(StandardCharsets.UTF_8),
             "event.yml", "invalid: [yaml: content".getBytes(StandardCharsets.UTF_8),
-            "models/stone.bbmodel", "data".getBytes(StandardCharsets.UTF_8)));
+            "models/stone.bbmodel", "{\"name\":\"stone\"}".getBytes(StandardCharsets.UTF_8)));
     var ex4 = assertThrows(IllegalArgumentException.class, () -> installer.install(zip4));
     assertTrue(ex4.getMessage().contains("Bundle event definition is invalid"));
   }
@@ -327,7 +327,7 @@ class SpectraBundleInstallerTest {
             "event.yml",
                 "schema-version: 1\nid: test\ninitial-phase: p1\nphases:\n  p1: {}\n"
                     .getBytes(StandardCharsets.UTF_8),
-            "models/stone.bbmodel", "data".getBytes(StandardCharsets.UTF_8)));
+            "models/stone.bbmodel", "{\"name\":\"stone\"}".getBytes(StandardCharsets.UTF_8)));
 
     var ex =
         assertThrows(
@@ -598,8 +598,8 @@ class SpectraBundleInstallerTest {
           String manifest = new String(contents, java.nio.charset.StandardCharsets.UTF_8);
           contents =
               manifest
-                  .replace(
-                      "minimum-spectraevents-version: 0.1.1-beta.2",
+                  .replaceFirst(
+                      "minimum-spectraevents-version: [^\\r\\n]+",
                       "minimum-spectraevents-version: " + minimumVersion)
                   .getBytes(java.nio.charset.StandardCharsets.UTF_8);
         }

@@ -28,4 +28,8 @@ public final class EventRuntimeStateStore {
   public void clear() {
     states.clear();
   }
+
+  public int size() {
+    return states.size();
+  }
 }

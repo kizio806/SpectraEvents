@@ -83,6 +83,7 @@ class SpigotLocationCommandHandlerTest {
   @Test
   void shouldSetLocationFromPlayer() {
     Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "AdminPlayer");
+    MockBukkitSetup.grantPermission(player.getUniqueId(), "spectraevents.admin");
 
     // Missing location name
     handler.execute(player, new String[] {"set"});

@@ -197,6 +197,46 @@ class AnimationCompilerTest {
   }
 
   @Test
+  void testThreeChannelBonePreservesTranslationRotationAndScaleTracks() {
+    AnimationCompiler compiler = new AnimationCompiler();
+    AnimationId animId = new AnimationId("three_channel");
+
+    AnimationSpec spec = new AnimationSpec();
+    spec.setDuration("1s");
+
+    KeyframeSpec trans1 = new KeyframeSpec();
+    trans1.setAt("0s");
+    trans1.setValue(List.of(0.0f, 0.0f, 0.0f));
+    KeyframeSpec trans2 = new KeyframeSpec();
+    trans2.setAt("1s");
+    trans2.setValue(List.of(0.0f, 2.0f, 0.0f));
+
+    KeyframeSpec rot1 = new KeyframeSpec();
+    rot1.setAt("0s");
+    rot1.setEuler(List.of(0.0f, 0.0f, 0.0f));
+    KeyframeSpec rot2 = new KeyframeSpec();
+    rot2.setAt("1s");
+    rot2.setEuler(List.of(0.0f, 90.0f, 0.0f));
+
+    KeyframeSpec scale1 = new KeyframeSpec();
+    scale1.setAt("0s");
+    scale1.setValue(List.of(1.0f, 1.0f, 1.0f));
+    KeyframeSpec scale2 = new KeyframeSpec();
+    scale2.setAt("1s");
+    scale2.setValue(List.of(2.0f, 2.0f, 2.0f));
+
+    AnimationTrackSpec trackSpec = new AnimationTrackSpec();
+    trackSpec.setTranslation(List.of(trans1, trans2));
+    trackSpec.setRotation(List.of(rot1, rot2));
+    trackSpec.setScale(List.of(scale1, scale2));
+
+    spec.setTracks(Map.of("part1", trackSpec));
+
+    CompiledAnimation compiled = compiler.compile(animId, spec, Set.of("part1"));
+    assertEquals(3, compiled.tracks().size());
+  }
+
+  @Test
   void testCompilerValidationErrors() {
     AnimationCompiler compiler = new AnimationCompiler();
     AnimationId animId = new AnimationId("errors");

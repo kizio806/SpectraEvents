@@ -340,6 +340,7 @@ class SpigotEventCommandHandlerTest {
 
     // Player trigger
     Player mockPlayer = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "TriggerPlayer");
+    MockBukkitSetup.grantPermission(mockPlayer.getUniqueId(), "spectraevents.event.trigger");
     messages.clear();
     handler.execute(mockPlayer, new String[] {"trigger", instance.id().toString(), "interaction"});
   }

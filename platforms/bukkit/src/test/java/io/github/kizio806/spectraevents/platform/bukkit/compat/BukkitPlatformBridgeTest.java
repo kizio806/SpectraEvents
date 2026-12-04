@@ -38,11 +38,15 @@ class BukkitPlatformBridgeTest {
                   return null;
                 });
 
-    PlayerJoinEvent joinEvent = BukkitPlatformBridge.createPlayerJoinEvent(player);
+    PlayerJoinEvent joinEvent =
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
+            .createPlayerJoinEvent(player);
     assertNotNull(joinEvent);
     org.junit.jupiter.api.Assertions.assertSame(player, joinEvent.getPlayer());
 
-    PlayerQuitEvent quitEvent = BukkitPlatformBridge.createPlayerQuitEvent(player);
+    PlayerQuitEvent quitEvent =
+        io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
+            .createPlayerQuitEvent(player);
     assertNotNull(quitEvent);
     org.junit.jupiter.api.Assertions.assertSame(player, quitEvent.getPlayer());
   }
@@ -147,10 +151,6 @@ class BukkitPlatformBridgeTest {
   @Test
   void rejectsNullRequiredParameters() {
     assertThrows(
-        NullPointerException.class, () -> BukkitPlatformBridge.createPlayerJoinEvent(null));
-    assertThrows(
-        NullPointerException.class, () -> BukkitPlatformBridge.createPlayerQuitEvent(null));
-    assertThrows(
         NullPointerException.class, () -> BukkitPlatformBridge.kickPlayer(null, "msg", null, null));
     assertThrows(
         NullPointerException.class,
@@ -160,8 +160,6 @@ class BukkitPlatformBridgeTest {
     assertThrows(
         NullPointerException.class,
         () -> BukkitPlatformBridge.sendResourcePack(null, "url", new byte[0], "p", false, null));
-    assertThrows(
-        NullPointerException.class, () -> BukkitPlatformBridge.createJavaPluginLoader(null));
   }
 
   @Test
@@ -180,7 +178,8 @@ class BukkitPlatformBridgeTest {
     assertDoesNotThrow(
         () -> {
           try {
-            BukkitPlatformBridge.createJavaPluginLoader(org.bukkit.Bukkit.getServer());
+            io.github.kizio806.spectraevents.platform.bukkit.testutil.BukkitTestEventFactory
+                .createJavaPluginLoader(org.bukkit.Bukkit.getServer());
           } catch (LinkageError ignored) {
             // Expected if JavaPluginLoader constructor signature differs or is deprecated in
             // runtime mock

@@ -26,7 +26,7 @@ PLATFORM_INDEPENDENT_MODULES=(
     "adapters/assets-delivery/src/main/java"
 )
 
-FORBIDDEN_PLATFORM_IMPORTS=$(rg -n 'import\s+(org\.bukkit|io\.papermc\.paper|net\.minecraft|org\.spongepowered)\.' "${PLATFORM_INDEPENDENT_MODULES[@]}" || true)
+FORBIDDEN_PLATFORM_IMPORTS=$(rg -n 'import\s+(org\.bukkit|org\.spigotmc|net\.md_5\.bungee|io\.papermc\.paper|com\.destroystokyo\.paper|net\.minecraft|org\.spongepowered)\.' "${PLATFORM_INDEPENDENT_MODULES[@]}" || true)
 if [[ -n "$FORBIDDEN_PLATFORM_IMPORTS" ]]; then
     echo "Found forbidden platform-specific imports in platform-independent modules:"
     echo "$FORBIDDEN_PLATFORM_IMPORTS"

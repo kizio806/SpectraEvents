@@ -19,10 +19,35 @@ public class PaperEntityReconciler extends AbstractBukkitEntityReconciler {
   }
 
   @Override
-  public void removeEntitySafely(Entity entity) {
-    if (entity != null && entity.isValid()) {
-      entity.getScheduler().execute(plugin, entity::remove, null, 1);
+  public List<DiscoveredEntity> scanLoadedEntities() {
+    if (Bukkit.getServer() != null && "Folia".equalsIgnoreCase(Bukkit.getServer().getName())) {
+      return List.of();
     }
+    return super.scanLoadedEntities();
+  }
+
+  @Override
+  public void removeEntitySafely(Entity entity) {
+    if (entity == null) {
+      return;
+    }
+    if (!plugin.isEnabled() || entity.getScheduler() == null) {
+      if (entity.isValid()) {
+        entity.remove();
+      }
+      return;
+    }
+    entity
+        .getScheduler()
+        .execute(
+            plugin,
+            () -> {
+              if (entity.isValid()) {
+                entity.remove();
+              }
+            },
+            null,
+            1);
   }
 
   @Override

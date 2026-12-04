@@ -287,7 +287,7 @@ class PaperInteractionRouterTest {
   }
 
   @Test
-  void testDamageCombatWithPdcEvaluatesTriggerAndCancels() {
+  void testDamageCombatOnLivingMobDoesNotCancelVanillaDamage() {
     World world = MockBukkitSetup.createMockWorld("world");
     Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "TestPlayer");
     LivingEntity entity =
@@ -298,6 +298,8 @@ class PaperInteractionRouterTest {
     EventInstanceId instanceId = EventInstanceId.generate();
     EventInstance instance = EventInstance.create(instanceId, new EventDefinitionId("boss_event"));
     repository.save(instance);
+    EventRuntimeState state = new EventRuntimeState(instanceId);
+    stateStore.put(state);
 
     entity
         .getPersistentDataContainer()
@@ -309,20 +311,21 @@ class PaperInteractionRouterTest {
     EntityDamageByEntityEvent event = createDamageEvent(player, entity, 15.0);
     router.onEntityDamageByEntity(event);
 
-    assertTrue(event.isCancelled());
+    assertFalse(event.isCancelled());
+    assertEquals(15, state.contribution().contributions().get(player.getUniqueId()));
   }
 
   @Test
-  void testDamageCombatWithNullExecutionEngineDelegatesToEntityEvent() {
+  void testDamageCombatOnInteractionHitboxCancelsVanillaDamage() {
     World world = MockBukkitSetup.createMockWorld("world");
     Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "TestPlayer");
     LivingEntity entity =
         (LivingEntity)
             MockBukkitSetup.createMockEntityWithDetails(
-                EntityType.ZOMBIE, new Location(world, 0, 0, 0));
+                EntityType.INTERACTION, new Location(world, 0, 0, 0));
 
     EventInstanceId instanceId = EventInstanceId.generate();
-    EventInstance instance = EventInstance.create(instanceId, new EventDefinitionId("boss_event"));
+    EventInstance instance = EventInstance.create(instanceId, new EventDefinitionId("meteor"));
     repository.save(instance);
 
     entity
@@ -331,17 +334,71 @@ class PaperInteractionRouterTest {
             BukkitPdcKeys.EVENT_INSTANCE_ID,
             PersistentDataType.STRING,
             instanceId.value().toString());
+    entity
+        .getPersistentDataContainer()
+        .set(
+            BukkitPdcKeys.RESOURCE_ROLE,
+            PersistentDataType.STRING,
+            io.github.kizio806.spectraevents.application.model.runtime.ResourceRole
+                .INTERACTION_HITBOX
+                .name());
 
-    PaperInteractionRouter nullEngineRouter =
-        new PaperInteractionRouter(orchestrationService, null, locales);
     EntityDamageByEntityEvent event = createDamageEvent(player, entity, 15.0);
-    nullEngineRouter.onEntityDamageByEntity(event);
+    router.onEntityDamageByEntity(event);
 
     assertTrue(event.isCancelled());
   }
 
   @Test
-  void testDamageCombatWithInvalidPdcCatchesException() {
+  void testDamageCombatWithNullExecutionEngineRespectsHitboxRole() {
+    World world = MockBukkitSetup.createMockWorld("world");
+    Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "TestPlayer");
+    LivingEntity mob =
+        (LivingEntity)
+            MockBukkitSetup.createMockEntityWithDetails(
+                EntityType.ZOMBIE, new Location(world, 0, 0, 0));
+    LivingEntity hitbox =
+        (LivingEntity)
+            MockBukkitSetup.createMockEntityWithDetails(
+                EntityType.INTERACTION, new Location(world, 0, 0, 0));
+
+    EventInstanceId instanceId = EventInstanceId.generate();
+    EventInstance instance = EventInstance.create(instanceId, new EventDefinitionId("boss_event"));
+    repository.save(instance);
+
+    mob.getPersistentDataContainer()
+        .set(
+            BukkitPdcKeys.EVENT_INSTANCE_ID,
+            PersistentDataType.STRING,
+            instanceId.value().toString());
+    hitbox
+        .getPersistentDataContainer()
+        .set(
+            BukkitPdcKeys.EVENT_INSTANCE_ID,
+            PersistentDataType.STRING,
+            instanceId.value().toString());
+    hitbox
+        .getPersistentDataContainer()
+        .set(
+            BukkitPdcKeys.RESOURCE_ROLE,
+            PersistentDataType.STRING,
+            io.github.kizio806.spectraevents.application.model.runtime.ResourceRole
+                .INTERACTION_HITBOX
+                .name());
+
+    PaperInteractionRouter nullEngineRouter =
+        new PaperInteractionRouter(orchestrationService, null, locales);
+    EntityDamageByEntityEvent mobEvent = createDamageEvent(player, mob, 15.0);
+    nullEngineRouter.onEntityDamageByEntity(mobEvent);
+    assertFalse(mobEvent.isCancelled());
+
+    EntityDamageByEntityEvent hitboxEvent = createDamageEvent(player, hitbox, 15.0);
+    nullEngineRouter.onEntityDamageByEntity(hitboxEvent);
+    assertTrue(hitboxEvent.isCancelled());
+  }
+
+  @Test
+  void testDamageCombatWithInvalidPdcDoesNotCancelLivingMob() {
     World world = MockBukkitSetup.createMockWorld("world");
     Player player = MockBukkitSetup.createMockPlayer(UUID.randomUUID(), "TestPlayer");
     LivingEntity entity =
@@ -356,7 +413,7 @@ class PaperInteractionRouterTest {
     EntityDamageByEntityEvent event = createDamageEvent(player, entity, 15.0);
     router.onEntityDamageByEntity(event);
 
-    assertTrue(event.isCancelled());
+    assertFalse(event.isCancelled());
   }
 
   @Test

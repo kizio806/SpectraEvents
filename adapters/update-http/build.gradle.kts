@@ -6,7 +6,9 @@ plugins {
 
 dependencies {
     api(project(":spectraevents-application"))
+    implementation(libs.gson)
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.archunit.junit5)
 }
 
 tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {

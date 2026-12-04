@@ -2,6 +2,7 @@ package io.github.kizio806.spectraevents.platform.spigot.command;
 
 import io.github.kizio806.spectraevents.application.SpectraEventsApplication;
 import io.github.kizio806.spectraevents.application.config.loader.DefinitionLoadResult;
+import io.github.kizio806.spectraevents.application.template.OfficialEventBundles;
 import io.github.kizio806.spectraevents.application.template.SpectraBundleInstaller;
 import io.github.kizio806.spectraevents.platform.bukkit.config.BukkitDefinitionConfigBootstrap;
 import io.github.kizio806.spectraevents.platform.bukkit.util.BukkitPluginVersions;
@@ -35,18 +36,55 @@ public final class SpigotTemplateCommandHandler implements SpigotSubcommandHandl
   public void execute(CommandSender sender, String[] arguments) {
     helper.require(sender, "spectraevents.template");
     if (arguments.length == 0 || "list".equalsIgnoreCase(arguments[0])) {
-      sender.sendMessage("Bundled templates: metin");
+      sender.sendMessage("Bundled templates: " + String.join(", ", OfficialEventBundles.ids()));
       return;
     }
     if (arguments.length != 2 || !"install".equalsIgnoreCase(arguments[0])) {
-      throw new IllegalArgumentException("Usage: /spectraevents template <list|install metin>");
+      throw new IllegalArgumentException(
+          "Usage: /spectraevents template <list|install <"
+              + String.join("|", OfficialEventBundles.ids())
+              + ">>");
     }
-    if (!"metin".equalsIgnoreCase(arguments[1])) {
+    String templateId = arguments[1].toLowerCase(java.util.Locale.ROOT);
+    if (!OfficialEventBundles.ids().contains(templateId)) {
       throw new IllegalArgumentException("Unknown bundled template: " + arguments[1]);
     }
+    if (plugin.getServer() != null && plugin.isEnabled()) {
+      io.github.kizio806.spectraevents.platform.bukkit.concurrent.AsyncFutures.discard(
+          java.util.concurrent.CompletableFuture.runAsync(() -> installSynchronously(templateId))
+              .whenComplete(
+                  (ignored, error) ->
+                      plugin
+                          .getServer()
+                          .getScheduler()
+                          .runTask(
+                              plugin,
+                              () -> {
+                                if (error != null) {
+                                  String msg =
+                                      error.getCause() != null
+                                          ? error.getCause().getMessage()
+                                          : error.getMessage();
+                                  helper.send(
+                                      sender,
+                                      "command.spigot.failed",
+                                      java.util.Map.of(
+                                          "reason", msg != null ? msg : "unknown error"));
+                                } else {
+                                  sender.sendMessage(
+                                      "Template " + templateId + " is installed and validated.");
+                                }
+                              })));
+      return;
+    }
+    installSynchronously(templateId);
+    sender.sendMessage("Template " + templateId + " is installed and validated.");
+  }
+
+  private void installSynchronously(String templateId) {
     try {
       Path archive =
-          plugin.getDataFolder().toPath().resolve("templates").resolve("metin.spectra.zip");
+          plugin.getDataFolder().toPath().resolve("templates").resolve(templateId + ".spectra.zip");
       String version = BukkitPluginVersions.resolveVersion(plugin);
       new SpectraBundleInstaller(plugin.getDataFolder().toPath(), version).install(archive);
       application.assetPipelineService().buildAssets();
@@ -56,9 +94,8 @@ public final class SpigotTemplateCommandHandler implements SpigotSubcommandHandl
         throw new IllegalStateException(
             "Installed template did not validate: " + result.failures());
       }
-      sender.sendMessage("Template metin is installed and validated.");
     } catch (IOException exception) {
-      throw new IllegalStateException("Could not install template metin", exception);
+      throw new IllegalStateException("Could not install template " + templateId, exception);
     }
   }
 
@@ -71,7 +108,7 @@ public final class SpigotTemplateCommandHandler implements SpigotSubcommandHandl
       return helper.matches(arguments[0], "list", "install");
     }
     if (arguments.length == 2 && "install".equalsIgnoreCase(arguments[0])) {
-      return helper.matches(arguments[1], "metin");
+      return helper.matches(arguments[1], OfficialEventBundles.ids().toArray(String[]::new));
     }
     return List.of();
   }

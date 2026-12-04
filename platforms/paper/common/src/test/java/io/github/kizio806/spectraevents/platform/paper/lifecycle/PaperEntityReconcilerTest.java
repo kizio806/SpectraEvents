@@ -48,7 +48,7 @@ class PaperEntityReconcilerTest {
             Proxy.newProxyInstance(
                 Plugin.class.getClassLoader(),
                 new Class<?>[] {Plugin.class},
-                (proxy, method, args) -> null);
+                (proxy, method, args) -> "isEnabled".equals(method.getName()) ? true : null);
     PaperModelRenderer renderer = new PaperModelRenderer(dummyPlugin);
     cleaner = new PaperResourceCleaner(renderer, new NoopScheduler());
     reconciler = new PaperEntityReconciler(dummyPlugin, cleaner);

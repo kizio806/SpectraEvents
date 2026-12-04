@@ -114,11 +114,11 @@ class SpigotAssetCommandHandlerTest {
   }
 
   @Test
-  void executesBuildSuccessfully() {
+  void executesBuildSuccessfully() throws Exception {
     SpigotAssetCommandHandler handler = new SpigotAssetCommandHandler(assetPipeline, helper);
 
     handler.execute(sender, new String[] {"build"});
-    assertTrue(sentMessages.stream().anyMatch(msg -> msg.contains("successfully")));
+    assertTrue(awaitMessage("successfully"));
   }
 
   @Test
@@ -142,7 +142,7 @@ class SpigotAssetCommandHandlerTest {
 
     sentMessages.clear();
     handler.execute(sender, new String[] {"build"});
-    assertTrue(sentMessages.stream().anyMatch(msg -> msg.contains("Corrupt model definition")));
+    assertTrue(awaitMessage("Corrupt model definition"));
   }
 
   @Test
@@ -168,7 +168,18 @@ class SpigotAssetCommandHandlerTest {
 
     sentMessages.clear();
     handler.execute(sender, new String[] {"build"});
-    assertTrue(sentMessages.stream().anyMatch(msg -> msg.contains("unknown error")));
+    assertTrue(awaitMessage("unknown error"));
+  }
+
+  private boolean awaitMessage(String substring) throws InterruptedException {
+    long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+    while (System.nanoTime() < deadline) {
+      if (sentMessages.stream().anyMatch(msg -> msg.contains(substring))) {
+        return true;
+      }
+      Thread.sleep(10L);
+    }
+    return false;
   }
 
   @Test

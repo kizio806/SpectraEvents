@@ -203,7 +203,7 @@ command:
     help-location-command: " /spectraevents location <set|list|remove> - Gerenciar localizações"
     help-doctor-command: " /spectraevents doctor - Executar diagnóstico"
     help-update-command: " /spectraevents update <check|info> - Verificar atualizações"
-    version: "SpectraEvents 1.0.0-SNAPSHOT (fundação beta)"
+    version: "SpectraEvents %version%"
     status: "[Status do SpectraEvents] Eventos ativos: %events% | Definições registradas: %definitions%"
     gui-player-only: "O painel administrativo só pode ser aberto por jogadores no jogo."
   doctor:
@@ -243,6 +243,7 @@ command:
     removed: "Localização do evento removida."
     remove-failed: "A localização não foi removida: %reason%"
   assets:
+    usage: "Uso: /spectraevents assets <build>"
     unavailable: "O pipeline de assets não está configurado neste servidor."
     build-started: "Iniciando a compilação do pipeline de assets..."
     build-complete: "A compilação do pipeline de assets foi concluída com sucesso."
@@ -308,6 +309,7 @@ command:
     entry: " - %name%: "
     details: " (%details%)"
   update:
+    usage: "Uso: /spectraevents update <check>"
     checking: "Verificando atualizações do SpectraEvents..."
     available: "Atualização disponível: %current% → %latest%"
     current: "SpectraEvents está atualizado (%version%)"
