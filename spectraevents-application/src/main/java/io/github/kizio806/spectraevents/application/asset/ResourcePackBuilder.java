@@ -388,14 +388,6 @@ public final class ResourcePackBuilder {
   }
 
   private static String rotationAxis(SpectraAssetGeometry geometry) {
-    int nonZero =
-        (isZero(geometry.rotation().pitchX()) ? 0 : 1)
-            + (isZero(geometry.rotation().yawY()) ? 0 : 1)
-            + (isZero(geometry.rotation().rollZ()) ? 0 : 1);
-    if (nonZero > 1) {
-      throw new IllegalArgumentException(
-          "Minecraft element rotation supports only a single axis per element");
-    }
     if (!isZero(geometry.rotation().pitchX())) {
       return "x";
     }
