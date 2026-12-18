@@ -85,12 +85,15 @@ public class PaperModelRenderer extends AbstractBukkitModelRenderer {
     if (partHandle == null) return false;
 
     Entity entity = Bukkit.getEntity(partHandle.entityUuid());
-    if (entity instanceof Display display && entity.isValid()) {
+    if (entity instanceof Display display) {
       display
           .getScheduler()
           .execute(
               plugin,
               () -> {
+                if (!display.isValid()) {
+                  return;
+                }
                 if (interpolationDurationTicks >= 0) {
                   display.setInterpolationDuration(interpolationDurationTicks);
                 }

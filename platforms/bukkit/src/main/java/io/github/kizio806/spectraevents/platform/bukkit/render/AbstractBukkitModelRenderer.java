@@ -466,10 +466,14 @@ public abstract class AbstractBukkitModelRenderer implements ModelRendererPort {
       ItemStack generatedItem = new ItemStack(Material.PAPER);
       org.bukkit.inventory.meta.ItemMeta itemMeta = generatedItem.getItemMeta();
       if (itemMeta != null) {
-        itemMeta.setItemModel(
-            new org.bukkit.NamespacedKey(
-                GeneratedAssetItem.NAMESPACE,
-                generatedAsset.modelId() + "/" + generatedAsset.nodeId()));
+        try {
+          itemMeta.setItemModel(
+              new org.bukkit.NamespacedKey(
+                  GeneratedAssetItem.NAMESPACE,
+                  generatedAsset.modelId() + "/" + generatedAsset.nodeId()));
+        } catch (NoSuchMethodError ignored) {
+          // ItemMeta#setItemModel was introduced in Minecraft 1.21.2; 1.21–1.21.1 render base item.
+        }
         if (!generatedItem.setItemMeta(itemMeta)) {
           throw new IllegalStateException("Could not apply generated asset item metadata");
         }
