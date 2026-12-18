@@ -7,7 +7,7 @@ This guide walks you through setting up SpectraEvents 1.0.0 on your Minecraft se
 ## 📋 Prerequisites
 
 - **Java 25 Runtime:** Current server platform distributions require Java 25 (`java -version`).
-- **Supported Server:** Paper, Purpur, Folia, Spigot, or CraftBukkit running **Minecraft 26.1–26.3**.
+- **Supported Server:** Paper, Purpur, Folia, Spigot, or CraftBukkit running **Minecraft 26.4 / 26.4.1 (MAIN)** or **26.1.x–26.3 (SUPPORT)** (Folia 26.1–26.3).
 - **(Optional) Integrations:** Vault (economy), PlaceholderAPI (placeholders), LuckPerms (permissions), or custom item plugins (Oraxen, ItemsAdder, Nexo).
 
 ---

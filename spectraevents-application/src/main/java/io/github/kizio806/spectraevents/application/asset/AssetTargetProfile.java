@@ -7,12 +7,14 @@ package io.github.kizio806.spectraevents.application.asset;
  *   <li>Minecraft 26.1.x -> RP min_format: [84, 0], max_format: [84, 0]
  *   <li>Minecraft 26.2 -> RP min_format: [88, 0], max_format: [88, 0]
  *   <li>Minecraft 26.3 -> RP min_format: [97, 1], max_format: [97, 1]
+ *   <li>Minecraft 26.4.x -> RP min_format: [104, 0], max_format: [104, 0]
  * </ul>
  */
 public enum AssetTargetProfile {
   PROFILE_26_1(84, 0),
   PROFILE_26_2(88, 0),
-  PROFILE_26_3(97, 1);
+  PROFILE_26_3(97, 1),
+  PROFILE_26_4(104, 0);
 
   private final int majorFormat;
   private final int minorFormat;
@@ -56,6 +58,9 @@ public enum AssetTargetProfile {
     }
     if (minecraftVersion.equals("26.3") || minecraftVersion.startsWith("26.3.")) {
       return PROFILE_26_3;
+    }
+    if (minecraftVersion.equals("26.4") || minecraftVersion.startsWith("26.4.")) {
+      return PROFILE_26_4;
     }
     throw new IllegalArgumentException(
         "Unsupported Minecraft version for resource-pack output: " + minecraftVersion);

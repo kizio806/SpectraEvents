@@ -8,10 +8,10 @@ SpectraEvents compiles exactly two production distribution JARs targeting modern
 
 | Distribution Artifact | Target Server Platforms | Declared Minecraft Band | Feature & Scheduling Support |
 | :--- | :--- | :---: | :--- |
-| **`spectra-events-1.0.0-mc26.x-paper-purpur-folia.jar`** | **Paper**, **Purpur**, **Folia** | **26.1–26.3** (`mc26.x`) | Full feature set, native Adventure MiniMessage, asynchronous chunk loading, Folia regional multithreading (`RegionTaskScheduler`), and Admin GUI. |
-| **`spectra-events-1.0.0-mc26.x-spigot-bukkit.jar`** | **Spigot**, **CraftBukkit** | **26.1–26.3** (`mc26.x`) | Dedicated Spigot task scheduling, Spigot PDC persistence keys, Bukkit Admin GUI, and modular administration subcommands. |
+| **`spectra-events-1.0.0-mc26.x-paper-purpur-folia.jar`** | **Paper**, **Purpur**, **Folia** | **26.4, 26.4.1 (MAIN)** · 26.1–26.3 (SUPPORT) (`mc26.x`) | Full feature set, native Adventure MiniMessage, asynchronous chunk loading, Folia regional multithreading (`RegionTaskScheduler`), and Admin GUI. |
+| **`spectra-events-1.0.0-mc26.x-spigot-bukkit.jar`** | **Spigot**, **CraftBukkit** | **26.4, 26.4.1 (MAIN)** · 26.1–26.3 (SUPPORT) (`mc26.x`) | Dedicated Spigot task scheduling, Spigot PDC persistence keys, Bukkit Admin GUI, and modular administration subcommands. |
 
-All 15 server runtime combinations (Paper, Purpur, Folia, Spigot, CraftBukkit across 26.1, 26.2, 26.3) pass automated lifecycle, recovery, reward durability, and cleanup qualification.
+All supported server runtime combinations (Paper, Purpur, Folia, Spigot, CraftBukkit across `26.1`–`26.4.1`) pass automated lifecycle, recovery, reward durability, and cleanup qualification.
 
 ---
 
@@ -36,6 +36,6 @@ SpectraEvents automatically detects and seamlessly bridges with:
 
 ## 🔄 Versioning & Minecraft Backports
 
-SpectraEvents follows Semantic Versioning (`MAJOR.MINOR.PATCH`). A single release build covers an entire Minecraft generation band (`26.1–26.3`).
+SpectraEvents follows Semantic Versioning (`MAJOR.MINOR.PATCH`). A single release build covers an entire Minecraft generation band (`26.1–26.4.1`).
 
 For details on support branches, long-term backports, and release lifecycles, see the [Versioning Strategy](https://github.com/kizio806/SpectraEvents/blob/main/docs/versioning.md).

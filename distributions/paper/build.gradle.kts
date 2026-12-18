@@ -145,7 +145,7 @@ tasks.named("check") {
 }
 
 tasks.named<RunServer>("runServer") {
-    minecraftVersion("26.2")
+    minecraftVersion("26.4.1")
     runDirectory(rootProject.file("server"))
     pluginJars(shadowJar.flatMap { it.archiveFile })
 }
@@ -154,7 +154,7 @@ val localModelTestDirectory = layout.buildDirectory.dir("local-model-test-server
 val prepareModelTestServer =
     tasks.register<Sync>("prepareModelTestServer") {
         group = "application"
-        description = "Creates an isolated Paper 26.2 server with the bundled models and presets enabled."
+        description = "Creates an isolated Paper 26.4.1 server with the bundled models and presets enabled."
         from(project(":spectraevents-application").file("src/main/resources/assets/source")) {
             into("plugins/SpectraEvents/assets/source")
         }
@@ -168,13 +168,13 @@ val prepareModelTestServer =
 tasks.register<RunServer>("runModelTestServer") {
     group = "application"
     description =
-        "Validates the bundled assets, then runs an isolated Paper 26.2 server for visual model tests."
+        "Validates the bundled assets, then runs an isolated Paper 26.4.1 server for visual model tests."
     dependsOn(
         shadowJar,
         prepareModelTestServer,
         ":adapters:assets-blockbench:buildReleaseResourcePacks",
     )
-    minecraftVersion("26.2")
+    minecraftVersion("26.4.1")
     runDirectory(localModelTestDirectory.get().asFile)
     pluginJars(shadowJar.flatMap { it.archiveFile })
 }

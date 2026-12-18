@@ -28,12 +28,12 @@ Pre-release suffixes follow the pattern `-rc.N` before the `+mc<MINECRAFT_RANGE>
 
 ## 2. Minecraft Generation Support Model
 
-SpectraEvents supports a **range of Minecraft versions** within a single release build. One plugin version covers an entire Minecraft generation (e.g. `26.1–26.3`, tagged `mc26.x`).
+SpectraEvents supports a **range of Minecraft versions** within a single release build. One plugin version covers an entire Minecraft generation (e.g. `26.1–26.4.1`, tagged `mc26.x`).
 
 ```text
 SpectraEvents 1.0.0+mc26.x
-  ├── spectra-events-1.0.0-mc26.x-paper-purpur-folia.jar   →  Paper / Purpur / Folia 26.1, 26.2, 26.3
-  └── spectra-events-1.0.0-mc26.x-spigot-bukkit.jar        →  Spigot / CraftBukkit  26.1, 26.2, 26.3
+  ├── spectra-events-1.0.0-mc26.x-paper-purpur-folia.jar   →  Paper 26.1–26.4.1 / Purpur 26.1–26.4 / Folia 26.1–26.3
+  └── spectra-events-1.0.0-mc26.x-spigot-bukkit.jar        →  Spigot / CraftBukkit  26.1–26.4.1
 ```
 
 When a new Minecraft generation is released (e.g. `27.x`), a new `main` branch cycle begins targeting that generation.
@@ -50,7 +50,7 @@ When a new Minecraft generation is released (e.g. `27.x`), a new `main` branch c
 ### Branch lifecycle example
 
 ```
-1.0.0+mc26.x  released on main   →  MC 26.1–26.3
+1.0.0+mc26.x  released on main   →  MC 26.1–26.4.1
                                ↓
        MC 27.x released   →  main moves to MC 27.x
                                ↓
@@ -89,8 +89,8 @@ Each release produces **exactly two Modrinth version entries** per platform:
 
 | Modrinth Entry | Version ID | Loaders | Game Versions |
 | :--- | :--- | :--- | :--- |
-| `SpectraEvents 1.0.0 — Paper, Purpur, Folia` | `1.0.0+mc26.x.paper` | `paper`, `purpur`, `folia` | `26.1`, `26.2`, `26.3` |
-| `SpectraEvents 1.0.0 — Spigot, CraftBukkit` | `1.0.0+mc26.x.spigot` | `spigot`, `bukkit` | `26.1`, `26.2`, `26.3` |
+| `SpectraEvents 1.0.0 — Paper, Purpur, Folia` | `1.0.0+mc26.x.paper` | `paper`, `purpur`, `folia` | `26.1`, `26.1.1`, `26.1.2`, `26.2`, `26.3`, `26.4`, `26.4.1` |
+| `SpectraEvents 1.0.0 — Spigot, CraftBukkit` | `1.0.0+mc26.x.spigot` | `spigot`, `bukkit` | `26.1`, `26.1.1`, `26.1.2`, `26.2`, `26.3`, `26.4`, `26.4.1` |
 
 For support branch releases targeting an older MC generation, the same base version number is published with the corresponding `+mc<MINECRAFT_RANGE>` qualifier and older game versions declared.
 

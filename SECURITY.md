@@ -24,7 +24,7 @@ Alternatively, you may reach out directly to the maintainer via the email addres
 ### What to Include in Your Report
 
 - Affected SpectraEvents plugin version and distribution (Paper or Spigot).
-- Server implementation and version (e.g., Paper 26.1–26.3, Purpur, Folia, Spigot).
+- Server implementation and version (e.g., Paper 26.4.1, Purpur, Folia, Spigot).
 - Step-by-step reproduction instructions or a minimal proof of concept.
 - Impact assessment (e.g., arbitrary code execution, denial of service, data corruption, privilege escalation).
 
