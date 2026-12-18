@@ -127,6 +127,9 @@ public class PaperModelRenderer extends AbstractBukkitModelRenderer {
       return;
     }
     if (!plugin.isEnabled() || entity.getScheduler() == null) {
+      if (Bukkit.getServer() != null && "Folia".equalsIgnoreCase(Bukkit.getServer().getName())) {
+        return;
+      }
       if (entity.isValid()) {
         entity.remove();
       }
