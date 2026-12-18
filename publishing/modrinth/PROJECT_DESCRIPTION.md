@@ -22,8 +22,8 @@ actions, models, animations, and durable SQLite reward mailbox available to cust
 
 ## Compatibility
 
-Current server artifacts require Java 25 and target Minecraft `26.1–26.3` across Paper, Purpur,
-Folia, Spigot, and CraftBukkit. Review the
+Current server artifacts require Java 25 and target Minecraft `26.4 / 26.4.1 (MAIN)` and `26.1.x–26.3 (SUPPORT)` across Paper, Purpur,
+Folia (26.1–26.3), Spigot, and CraftBukkit. Review the
 [known limitations](https://github.com/kizio806/SpectraEvents/wiki/Known-Limitations) and the
 compatibility matrix before deployment.
 

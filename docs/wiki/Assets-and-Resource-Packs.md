@@ -24,6 +24,7 @@ Minecraft resource pack formats evolve across major releases. SpectraEvents comp
 | `PROFILE_26_1` | Minecraft 26.1.x | 84.0 | `[84, 0]` |
 | `PROFILE_26_2` | Minecraft 26.2.x | 88.0 | `[88, 0]` |
 | `PROFILE_26_3` | Minecraft 26.3.x | 97.1 | `[97, 1]` |
+| `PROFILE_26_4` | Minecraft 26.4.x | 104.0 | `[104, 0]` |
 
 ---
 

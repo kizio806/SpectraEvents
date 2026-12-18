@@ -11,10 +11,10 @@ This document contains the official description markdown and release metadata fo
 ```markdown
 # 🌌 SpectraEvents
 
-[![Platform: Paper](https://img.shields.io/badge/Platform-Paper%2026.1--26.3-blue?logo=paper)](https://papermc.io/)
-[![Platform: Purpur](https://img.shields.io/badge/Platform-Purpur%2026.1--26.3-purple)](https://purpurmc.org/)
+[![Platform: Paper](https://img.shields.io/badge/Platform-Paper%2026.1--26.4.1-blue?logo=paper)](https://papermc.io/)
+[![Platform: Purpur](https://img.shields.io/badge/Platform-Purpur%2026.1--26.4-purple)](https://purpurmc.org/)
 [![Platform: Folia](https://img.shields.io/badge/Platform-Folia%2026.1--26.3-cyan)](https://papermc.io/software/folia)
-[![Platform: Spigot](https://img.shields.io/badge/Platform-Spigot%2026.1--26.3-orange)](https://www.spigotmc.org/)
+[![Platform: Spigot](https://img.shields.io/badge/Platform-Spigot%2026.1--26.4.1-orange)](https://www.spigotmc.org/)
 [![Java: 25](https://img.shields.io/badge/Java-25-red?logo=openjdk)](https://openjdk.org/)
 [![Storage: SQLite WAL](https://img.shields.io/badge/Storage-SQLite%20WAL-green?logo=sqlite)](https://www.sqlite.org/)
 [![No Client Mods](https://img.shields.io/badge/Clients-Vanilla%20Only-brightgreen)](https://modrinth.com)
@@ -57,8 +57,8 @@ SpectraEvents strictly follows the **Golden Packaging Invariant**—every releas
 
 | Distribution JAR | Target Server Platforms | Minecraft Versions | Features & Architecture |
 | :--- | :--- | :---: | :--- |
-| **`spectra-events-<base>-<range>-paper-purpur-folia.jar`** | **Paper**, **Purpur**, **Folia** | **26.1 – 26.3** (`mc26.x`) | Full feature set, asynchronous chunk loading, native Adventure MiniMessage, Folia regional multithreading via `RegionTaskScheduler`, Admin GUI. |
-| **`spectra-events-<base>-<range>-spigot-bukkit.jar`** | **Spigot**, **CraftBukkit** | **26.1 – 26.3** (`mc26.x`) | Dedicated Spigot task scheduling, Spigot PDC persistence keys, Bukkit Admin GUI, and modular administration subcommands. |
+| **`spectra-events-<base>-<range>-paper-purpur-folia.jar`** | **Paper**, **Purpur**, **Folia** | **26.4, 26.4.1 (MAIN)** · 26.1–26.3 (SUPPORT) (`mc26.x`) | Full feature set, asynchronous chunk loading, native Adventure MiniMessage, Folia regional multithreading via `RegionTaskScheduler`, Admin GUI. |
+| **`spectra-events-<base>-<range>-spigot-bukkit.jar`** | **Spigot**, **CraftBukkit** | **26.4, 26.4.1 (MAIN)** · 26.1–26.3 (SUPPORT) (`mc26.x`) | Dedicated Spigot task scheduling, Spigot PDC persistence keys, Bukkit Admin GUI, and modular administration subcommands. |
 
 > ⚠️ **Important:** Install **only one** matching JAR in your server's `plugins/` directory. Do not place both JARs on the same server.
 
@@ -67,7 +67,7 @@ SpectraEvents strictly follows the **Golden Packaging Invariant**—every releas
 ## 🚀 Quick Start Guide
 
 ### 1. Prerequisites
-- Server running **Paper 26.1–26.3**, **Purpur 26.1–26.3**, **Folia 26.1–26.3**, or **Spigot 26.1–26.3**.
+- Server running **Paper 26.1–26.4.1**, **Purpur 26.1–26.4**, **Folia 26.1–26.3**, or **Spigot 26.1–26.4.1**.
 - **Java 25 runtime** (`java -version`).
 - *(Optional)* [PlaceholderAPI](https://placeholderapi.com/) for leaderboard and event status placeholders.
 

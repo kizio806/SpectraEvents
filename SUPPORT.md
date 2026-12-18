@@ -8,7 +8,7 @@ Thank you for using **SpectraEvents**. This document provides guidelines on how 
 
 Before opening an issue, please consult the project documentation:
 - [Installation Guide](docs/installation.md) — Server requirements, distribution JAR selection (Paper vs Spigot), and initial setup.
-- [Compatibility Matrix](docs/compatibility-matrix.md) — Supported Minecraft versions (26.1–26.3), server platforms (Paper, Purpur, Folia, Spigot), and Java runtime requirements (Java 25).
+- [Compatibility Matrix](docs/compatibility-matrix.md) — Supported Minecraft versions (26.4 / 26.4.1 MAIN; 26.1.x–26.3 & 1.21.x SUPPORT), server platforms (Paper, Purpur, Folia, Spigot), and Java runtime requirements (Java 25 for 26.x).
 - [Architecture Assessment](docs/architecture.md) — Hexagonal modularity, 3D entity engine, SQLite persistence, and Folia scheduler integration.
 - [Troubleshooting & FAQ](docs/troubleshooting.md) — Resource-pack delivery troubleshooting, entity collision hitboxes, command diagnostics (`/spectraevents doctor`), and performance tuning.
 - [Wiki Documentation](docs/wiki/Home.md) — Complete user manual, event authoring tutorials, preset templates, and command references.
@@ -36,6 +36,6 @@ For event YAML showcases, custom Blockbench model shares, or general help, visit
 ## Supported Server Platforms
 
 Active support and verification are guaranteed for:
-- **Paper / Purpur 26.1–26.3:** Supported via `SpectraEvents-<version>-paper.jar` (Brigadier commands, asynchronous chunk loading, native MiniMessage).
-- **Folia 26.1–26.3:** Supported via `SpectraEvents-<version>-paper.jar` (Regional multi-threaded scheduling via `RegionTaskScheduler`).
-- **Spigot / CraftBukkit 26.1–26.3:** Supported via `SpectraEvents-<version>-spigot.jar` (Bukkit scheduler, standard commands).
+- **Paper / Purpur 26.4 & 26.4.1 (MAIN), 26.1.x–26.3 (SUPPORT):** Supported via `spectra-events-1.0.0-mc26.x-paper-purpur-folia.jar` (Brigadier commands, asynchronous chunk loading, native MiniMessage).
+- **Folia 26.1.x–26.3 (SUPPORT):** Supported via `spectra-events-1.0.0-mc26.x-paper-purpur-folia.jar` (Regional multi-threaded scheduling via `RegionTaskScheduler`).
+- **Spigot / CraftBukkit 26.4 & 26.4.1 (MAIN), 26.1.x–26.3 (SUPPORT):** Supported via `spectra-events-1.0.0-mc26.x-spigot-bukkit.jar` (Bukkit scheduler, standard commands).

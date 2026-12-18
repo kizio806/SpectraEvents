@@ -11,7 +11,6 @@ import io.github.kizio806.spectraevents.application.model.animation.runtime.Mode
 import io.github.kizio806.spectraevents.application.update.UpdateService;
 import io.github.kizio806.spectraevents.platform.bukkit.asset.delivery.BukkitResourcePackDeliveryBootstrap;
 import io.github.kizio806.spectraevents.platform.bukkit.common.BukkitLifecycleReporter;
-import io.github.kizio806.spectraevents.platform.bukkit.concurrent.AsyncFutures;
 import io.github.kizio806.spectraevents.platform.bukkit.config.BukkitDefinitionConfigBootstrap;
 import io.github.kizio806.spectraevents.platform.bukkit.config.BukkitEventSettingsStore;
 import io.github.kizio806.spectraevents.platform.bukkit.gui.AdminGuiController;
@@ -149,7 +148,7 @@ public final class PaperBootstrap implements BukkitBootstrapLifecycle {
             application.modelRuntimeService(), application.animationRuntimeService()));
 
     extractBundledTemplates();
-    AsyncFutures.discard(assetPipelineService.buildAssetsAsync());
+    assetPipelineService.buildAssets();
 
     definitionConfigBootstrap =
         new BukkitDefinitionConfigBootstrap(plugin, application.definitionLoader());

@@ -120,7 +120,7 @@ jobs:
             -PreleaseResourcePackOutputDir="$GITHUB_WORKSPACE/release-artifacts/resource-packs" \
             --console=plain
           test "$(find release-artifacts -maxdepth 1 -name "${ARTIFACT_BASE}-*.jar" | wc -l)" -eq 2
-          test "$(find release-artifacts/resource-packs -maxdepth 1 -name 'spectraevents-profile_*.zip' | wc -l)" -eq 3
+          test "$(find release-artifacts/resource-packs -maxdepth 1 -name 'spectraevents-profile_*.zip' | wc -l)" -eq 4
           (cd release-artifacts && find . -type f \( -name "${ARTIFACT_BASE}-*.jar" -o -name 'spectraevents-profile_*.zip' \) -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
           (cd release-artifacts && sha256sum -c SHA256SUMS.txt)
 
@@ -143,18 +143,25 @@ jobs:
           - { server: paper, family: paper, version: '26.1' }
           - { server: paper, family: paper, version: '26.2' }
           - { server: paper, family: paper, version: '26.3' }
+          - { server: paper, family: paper, version: '26.4' }
+          - { server: paper, family: paper, version: '26.4.1' }
           - { server: purpur, family: paper, version: '26.1' }
           - { server: purpur, family: paper, version: '26.2' }
           - { server: purpur, family: paper, version: '26.3' }
+          - { server: purpur, family: paper, version: '26.4' }
           - { server: folia, family: paper, version: '26.1' }
           - { server: folia, family: paper, version: '26.2' }
           - { server: folia, family: paper, version: '26.3' }
           - { server: spigot, family: spigot, version: '26.1' }
           - { server: spigot, family: spigot, version: '26.2' }
           - { server: spigot, family: spigot, version: '26.3' }
+          - { server: spigot, family: spigot, version: '26.4' }
+          - { server: spigot, family: spigot, version: '26.4.1' }
           - { server: craftbukkit, family: spigot, version: '26.1' }
           - { server: craftbukkit, family: spigot, version: '26.2' }
           - { server: craftbukkit, family: spigot, version: '26.3' }
+          - { server: craftbukkit, family: spigot, version: '26.4' }
+          - { server: craftbukkit, family: spigot, version: '26.4.1' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -294,6 +301,25 @@ jobs:
           files: release-artifacts/resource-packs/spectraevents-profile_26_3.zip
           changelog-file: release-notes.md
 
+      - name: Publish Modrinth resource pack for Minecraft 26.4 / 26.4.1
+        id: modrinth_pack_26_4
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 26.4
+          version: ${{ needs.build.outputs.version }}+26.4
+          version-type: ${{ needs.build.outputs.modrinth_type }}
+          game-versions: |
+            26.4
+            26.4.1
+          game-version-filter: releases
+          loaders: minecraft
+          environment: client
+          modrinth-featured: false
+          files: release-artifacts/resource-packs/spectraevents-profile_26_4.zip
+          changelog-file: release-notes.md
+
       - name: Publish Paper, Purpur, and Folia distribution to Modrinth & CurseForge
         id: modrinth_paper
         uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
@@ -307,8 +333,12 @@ jobs:
           version-type: ${{ needs.build.outputs.modrinth_type }}
           game-versions: |
             26.1
+            26.1.1
+            26.1.2
             26.2
             26.3
+            26.4
+            26.4.1
           game-version-filter: releases
           loaders: |
             paper
@@ -333,8 +363,12 @@ jobs:
           version-type: ${{ needs.build.outputs.modrinth_type }}
           game-versions: |
             26.1
+            26.1.1
+            26.1.2
             26.2
             26.3
+            26.4
+            26.4.1
           game-version-filter: releases
           loaders: |
             spigot
@@ -380,6 +414,7 @@ jobs:
             ${{ steps.modrinth_pack_26_1.outputs.modrinth-version }}
             ${{ steps.modrinth_pack_26_2.outputs.modrinth-version }}
             ${{ steps.modrinth_pack_26_3.outputs.modrinth-version }}
+            ${{ steps.modrinth_pack_26_4.outputs.modrinth-version }}
             ${{ steps.modrinth_paper.outputs.modrinth-version }}
             ${{ steps.modrinth_spigot.outputs.modrinth-version }}
           GITHUB_RELEASE_OUTCOME: ${{ steps.github_release.outcome }}
@@ -405,7 +440,7 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ needs.build.outputs.version }}
-          PACK_OUTCOMES: "${{ steps.modrinth_pack_26_1.outcome }}/${{ steps.modrinth_pack_26_2.outcome }}/${{ steps.modrinth_pack_26_3.outcome }}"
+          PACK_OUTCOMES: "${{ steps.modrinth_pack_26_1.outcome }}/${{ steps.modrinth_pack_26_2.outcome }}/${{ steps.modrinth_pack_26_3.outcome }}/${{ steps.modrinth_pack_26_4.outcome }}"
           PAPER_OUTCOME: ${{ steps.modrinth_paper.outcome }}
           SPIGOT_OUTCOME: ${{ steps.modrinth_spigot.outcome }}
           RELEASE_OUTCOME: ${{ steps.github_release.outcome }}
@@ -414,7 +449,7 @@ jobs:
             echo "# SpectraEvents Release"
             echo "- Version: $VERSION"
             echo "- Runtime matrix: passed"
-            echo "- Modrinth resource packs (26.1/26.2/26.3): $PACK_OUTCOMES"
+            echo "- Modrinth resource packs (26.1/26.2/26.3/26.4): $PACK_OUTCOMES"
             echo "- Modrinth Paper/Purpur/Folia distribution: $PAPER_OUTCOME"
             echo "- Modrinth Spigot/CraftBukkit distribution: $SPIGOT_OUTCOME"
             echo "- GitHub Release: $RELEASE_OUTCOME"

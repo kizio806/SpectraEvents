@@ -49,13 +49,13 @@ Every official release produces **EXACTLY TWO production distribution JARs** bui
 1. **Paper Family JAR**:
    `spectra-events-<BASE_VERSION>-<MINECRAFT_RANGE>-paper-purpur-folia.jar`
    - Example: `spectra-events-1.0.0-mc26.x-paper-purpur-folia.jar`
-   - Platform Compatibility: **Paper**, **Purpur**, and **Folia** (Minecraft 26.1–26.3).
+   - Platform Compatibility: **Paper** (26.1–26.4.1), **Purpur** (26.1–26.4), and **Folia** (26.1–26.3).
    - Features: Native Adventure MiniMessage, asynchronous chunk loading, Folia region scheduling via `RegionTaskScheduler`, and Brigadier commands.
 
 2. **Spigot Family JAR**:
    `spectra-events-<BASE_VERSION>-<MINECRAFT_RANGE>-spigot-bukkit.jar`
    - Example: `spectra-events-1.0.0-mc26.x-spigot-bukkit.jar`
-   - Platform Compatibility: **Spigot** and **CraftBukkit** (Minecraft 26.1–26.3).
+   - Platform Compatibility: **Spigot** and **CraftBukkit** (Minecraft 26.1–26.4.1).
    - Features: Dedicated Spigot task scheduling, Spigot PDC persistence keys, Bukkit Admin GUI, and modular administration subcommands.
 
 Never bundle both server platforms into a single monolithic JAR, and never produce separate fragmented JARs for Folia or Purpur.
@@ -70,12 +70,12 @@ Every official release deploys to Modrinth and CurseForge with **EXACTLY TWO dis
 1. **Paper, Purpur, and Folia**:
    - Version ID / Number: `<BASE_VERSION>+mc<MINECRAFT_RANGE>.paper` (e.g. `1.0.0+mc26.x.paper`)
    - Supported Loaders: `paper`, `purpur`, `folia`
-   - Supported Game Versions: `26.1`, `26.2`, `26.3`
+   - Supported Game Versions: `26.1`, `26.1.1`, `26.1.2`, `26.2`, `26.3`, `26.4`, `26.4.1`
    - File: `spectra-events-1.0.0-mc26.x-paper-purpur-folia.jar`
 2. **Spigot and CraftBukkit**:
    - Version ID / Number: `<BASE_VERSION>+mc<MINECRAFT_RANGE>.spigot` (e.g. `1.0.0+mc26.x.spigot`)
    - Supported Loaders: `spigot`, `bukkit`
-   - Supported Game Versions: `26.1`, `26.2`, `26.3`
+   - Supported Game Versions: `26.1`, `26.1.1`, `26.1.2`, `26.2`, `26.3`, `26.4`, `26.4.1`
    - File: `spectra-events-1.0.0-mc26.x-spigot-bukkit.jar`
 
 ### Dedicated Resource Pack Releases (`spectraevents-assets`)
@@ -83,6 +83,7 @@ Release automation publishes independent client resource packs to the dedicated 
 - `SpectraEvents Assets <version> — Minecraft 26.1` (`<version>+26.1`, file: `spectraevents-profile_26_1.zip`)
 - `SpectraEvents Assets <version> — Minecraft 26.2` (`<version>+26.2`, file: `spectraevents-profile_26_2.zip`)
 - `SpectraEvents Assets <version> — Minecraft 26.3` (`<version>+26.3`, file: `spectraevents-profile_26_3.zip`)
+- `SpectraEvents Assets <version> — Minecraft 26.4` (`<version>+26.4`, file: `spectraevents-profile_26_4.zip`)
 
 ### ⚠️ Prohibited Publishing Anti-Patterns
 - **NEVER publish Folia as a separate Modrinth version entry.** Folia is natively supported by the Paper distribution artifact (`spectra-events-<base>-<range>-paper-purpur-folia.jar`). Duplicating the Paper JAR as a separate `+folia` release entry fragments download metrics, clutters operator notifications, and creates launcher confusion.

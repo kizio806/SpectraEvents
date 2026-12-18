@@ -12,12 +12,16 @@ class AssetTargetProfileTest {
         AssetTargetProfile.PROFILE_26_2, AssetTargetProfile.forMinecraftVersion("26.2"));
     Assertions.assertEquals(
         AssetTargetProfile.PROFILE_26_3, AssetTargetProfile.forMinecraftVersion("26.3.1"));
+    Assertions.assertEquals(
+        AssetTargetProfile.PROFILE_26_4, AssetTargetProfile.forMinecraftVersion("26.4"));
+    Assertions.assertEquals(
+        AssetTargetProfile.PROFILE_26_4, AssetTargetProfile.forMinecraftVersion("26.4.1"));
   }
 
   @Test
   void rejectsUnknownOrMissingVersions() {
     Assertions.assertThrows(
-        IllegalArgumentException.class, () -> AssetTargetProfile.forMinecraftVersion("26.4"));
+        IllegalArgumentException.class, () -> AssetTargetProfile.forMinecraftVersion("26.5"));
     Assertions.assertThrows(
         IllegalArgumentException.class, () -> AssetTargetProfile.forMinecraftVersion(" "));
   }

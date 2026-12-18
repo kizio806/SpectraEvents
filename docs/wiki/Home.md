@@ -10,7 +10,7 @@ Rather than hardcoding rigid mini-games into monolithic plugins, SpectraEvents e
 
 ## 🌟 Current Version: 1.0.0 (Production Stable)
 
-SpectraEvents 1.0.0 is the first official stable release, targeting **Minecraft 26.1–26.3** on Java 25.
+SpectraEvents 1.0.0 is the first official stable release, targeting **Minecraft 26.4 / 26.4.1 (MAIN)** and **26.1.x–26.3 (SUPPORT)** on Java 25.
 
 - **Universal Engine:** Identical declarative YAML syntax runs on Paper, Purpur, Folia, and Spigot.
 - **Folia Native:** Full multi-threaded regional scheduling via `RegionTaskScheduler`.

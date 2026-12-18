@@ -33,6 +33,87 @@ class SpectraEventsPluginTest {
   @BeforeAll
   static void beforeAll() {
     MockBukkitSetup.ensureInitialized();
+    ensureInternalApiBridgeInitialized();
+  }
+
+  private static void ensureInternalApiBridgeInitialized() {
+    String bridgeName = "io.github.kizio806.spectraevents.platform.paper.TestInternalAPIBridge";
+    byte[] classBytes =
+        java.lang.classfile.ClassFile.of()
+            .build(
+                java.lang.constant.ClassDesc.of(bridgeName),
+                cb -> {
+                  cb.withFlags(java.lang.reflect.AccessFlag.PUBLIC);
+                  cb.withInterfaceSymbols(
+                      java.lang.constant.ClassDesc.of("io.papermc.paper.InternalAPIBridge"));
+                  cb.withMethodBody(
+                      "<init>",
+                      java.lang.constant.MethodTypeDesc.of(
+                          java.lang.constant.ConstantDescs.CD_void),
+                      java.lang.reflect.AccessFlag.PUBLIC.mask(),
+                      mb ->
+                          mb.aload(0)
+                              .invokespecial(
+                                  java.lang.constant.ConstantDescs.CD_Object,
+                                  "<init>",
+                                  java.lang.constant.MethodTypeDesc.of(
+                                      java.lang.constant.ConstantDescs.CD_void))
+                              .return_());
+                  cb.withMethodBody(
+                      "createPluginLifecycleEventManager",
+                      java.lang.constant.MethodTypeDesc.of(
+                          java.lang.constant.ClassDesc.of(
+                              "io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager"),
+                          java.lang.constant.ClassDesc.of("org.bukkit.plugin.java.JavaPlugin"),
+                          java.lang.constant.ClassDesc.of("java.util.function.BooleanSupplier")),
+                      java.lang.reflect.AccessFlag.PUBLIC.mask(),
+                      mb -> mb.aconst_null().areturn());
+                });
+    ClassLoader previous = Thread.currentThread().getContextClassLoader();
+    ClassLoader bridgeLoader =
+        new ClassLoader(SpectraEventsPluginTest.class.getClassLoader()) {
+          @Override
+          protected Class<?> findClass(String name) throws ClassNotFoundException {
+            if (bridgeName.equals(name)) {
+              return defineClass(name, classBytes, 0, classBytes.length);
+            }
+            throw new ClassNotFoundException(name);
+          }
+
+          @Override
+          public java.util.Enumeration<java.net.URL> getResources(String name)
+              throws java.io.IOException {
+            if ("META-INF/services/io.papermc.paper.InternalAPIBridge".equals(name)) {
+              byte[] serviceBytes =
+                  (bridgeName + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+              java.net.URL url =
+                  java.net.URL.of(
+                      java.net.URI.create("memory://localhost/" + name),
+                      new java.net.URLStreamHandler() {
+                        @Override
+                        protected java.net.URLConnection openConnection(java.net.URL u) {
+                          return new java.net.URLConnection(u) {
+                            @Override
+                            public void connect() {}
+
+                            @Override
+                            public InputStream getInputStream() {
+                              return new java.io.ByteArrayInputStream(serviceBytes);
+                            }
+                          };
+                        }
+                      });
+              return java.util.Collections.enumeration(java.util.List.of(url));
+            }
+            return super.getResources(name);
+          }
+        };
+    Thread.currentThread().setContextClassLoader(bridgeLoader);
+    try {
+      io.papermc.paper.InternalAPIBridge.get();
+    } finally {
+      Thread.currentThread().setContextClassLoader(previous);
+    }
   }
 
   private SpectraEventsPlugin createPluginInstance(
