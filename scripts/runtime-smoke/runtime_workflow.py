@@ -421,6 +421,8 @@ def resource_pack_profile(version: str) -> str:
         return "26_2"
     if version.startswith("26.3"):
         return "26_3"
+    if version.startswith("26.4"):
+        return "26_4"
     raise RuntimeError(f"Unsupported Minecraft version for resource-pack smoke test: {version}")
 
 
