@@ -133,8 +133,8 @@ class SpectraEventsApplicationTest {
     app.setResourcePackSettings(packSettings);
     assertEquals(packSettings, app.resourcePackSettings());
 
-    app.setAssetTargetProfile(AssetTargetProfile.PROFILE_26_1);
-    assertEquals(AssetTargetProfile.PROFILE_26_1, app.assetTargetProfile());
+    app.setAssetTargetProfile(AssetTargetProfile.PROFILE_1_21);
+    assertEquals(AssetTargetProfile.PROFILE_1_21, app.assetTargetProfile());
 
     ResourcePackDeliveryCoordinator failedCoord =
         ResourcePackDeliveryCoordinator.failed(new RuntimeException("test"));

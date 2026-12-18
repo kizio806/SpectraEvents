@@ -20,7 +20,7 @@ dependencies {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release.set(25)
+    options.release.set(21)
 }
 
 tasks.processResources {
@@ -123,7 +123,7 @@ val verifyPluginArtifact =
                     pluginDescriptor.contains(
                         "main: io.github.kizio806.spectraevents.platform.spigot.SpectraEventsSpigotPlugin",
                     ) &&
-                        pluginDescriptor.contains("api-version: '26.1'") &&
+                        pluginDescriptor.contains("api-version: '1.21'") &&
                         pluginDescriptor.contains("commands:") &&
                         pluginDescriptor.contains("  spectraevents:")
 

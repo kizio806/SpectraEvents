@@ -18,13 +18,13 @@ class ResourcePackDescriptorCacheTest {
             "a".repeat(40),
             null,
             1L,
-            AssetTargetProfile.PROFILE_26_3,
+            AssetTargetProfile.PROFILE_1_21_11,
             "SRC");
 
-    cache.put(desc, "1.0", AssetTargetProfile.PROFILE_26_3, "SRC");
+    cache.put(desc, "1.0", AssetTargetProfile.PROFILE_1_21_11, "SRC");
 
     Optional<ResourcePackDescriptor> retrieved =
-        cache.get("1.0", AssetTargetProfile.PROFILE_26_3, "SRC");
+        cache.get("1.0", AssetTargetProfile.PROFILE_1_21_11, "SRC");
     Assertions.assertTrue(retrieved.isPresent());
     Assertions.assertEquals("id", retrieved.get().id());
   }
@@ -40,13 +40,13 @@ class ResourcePackDescriptorCacheTest {
             "a".repeat(40),
             null,
             1L,
-            AssetTargetProfile.PROFILE_26_3,
+            AssetTargetProfile.PROFILE_1_21_11,
             "SRC");
 
-    cache.put(desc, "1.0", AssetTargetProfile.PROFILE_26_3, "SRC");
+    cache.put(desc, "1.0", AssetTargetProfile.PROFILE_1_21_11, "SRC");
     cache.invalidate();
 
-    Assertions.assertTrue(cache.get("1.0", AssetTargetProfile.PROFILE_26_3, "SRC").isEmpty());
+    Assertions.assertTrue(cache.get("1.0", AssetTargetProfile.PROFILE_1_21_11, "SRC").isEmpty());
   }
 
   @Test
@@ -60,13 +60,13 @@ class ResourcePackDescriptorCacheTest {
             "a".repeat(40),
             null,
             1L,
-            AssetTargetProfile.PROFILE_26_3,
+            AssetTargetProfile.PROFILE_1_21_11,
             "SRC");
 
-    cache.put(desc, "1.0", AssetTargetProfile.PROFILE_26_3, "SRC");
+    cache.put(desc, "1.0", AssetTargetProfile.PROFILE_1_21_11, "SRC");
 
     Optional<ResourcePackDescriptor> lkg =
-        cache.getLastKnownGood("2.0", AssetTargetProfile.PROFILE_26_3);
+        cache.getLastKnownGood("2.0", AssetTargetProfile.PROFILE_1_21_11);
     Assertions.assertTrue(lkg.isEmpty());
   }
 }

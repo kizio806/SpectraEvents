@@ -308,7 +308,7 @@ class SpigotMainCommandTest {
             path -> null,
             new io.github.kizio806.spectraevents.application.asset.ResourcePackBuilder(outputDir),
             sourceDir,
-            io.github.kizio806.spectraevents.application.asset.AssetTargetProfile.PROFILE_26_1);
+            io.github.kizio806.spectraevents.application.asset.AssetTargetProfile.PROFILE_1_21);
 
     application.setAssetPipelineService(assetPipeline);
 

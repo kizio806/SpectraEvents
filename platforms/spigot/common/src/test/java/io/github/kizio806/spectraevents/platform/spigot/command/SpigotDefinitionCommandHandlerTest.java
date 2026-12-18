@@ -161,7 +161,7 @@ class SpigotDefinitionCommandHandlerTest {
             importPort,
             packBuilder,
             tempDir.resolve("assets"),
-            io.github.kizio806.spectraevents.application.asset.AssetTargetProfile.PROFILE_26_1);
+            io.github.kizio806.spectraevents.application.asset.AssetTargetProfile.PROFILE_1_21);
     application.setAssetPipelineService(pipeline);
 
     messages = new ArrayList<>();

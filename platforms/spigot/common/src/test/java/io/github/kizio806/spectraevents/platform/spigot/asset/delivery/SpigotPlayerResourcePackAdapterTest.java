@@ -27,7 +27,7 @@ class SpigotPlayerResourcePackAdapterTest {
         new PlayerResourcePackService(new ResourcePackDescriptorCache(), false, "prompt");
     SpigotPlayerResourcePackAdapter adapter =
         new SpigotPlayerResourcePackAdapter(
-            service, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg", locales);
+            service, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg", locales);
 
     AtomicBoolean packSent = new AtomicBoolean(false);
     AtomicBoolean kicked = new AtomicBoolean(false);
@@ -58,7 +58,7 @@ class SpigotPlayerResourcePackAdapterTest {
             "da39a3ee5e6b4b0d3255bfef95601890afd80709",
             null,
             1024L,
-            AssetTargetProfile.PROFILE_26_1,
+            AssetTargetProfile.PROFILE_1_21,
             "cfg"));
     assertTrue(packSent.get());
 

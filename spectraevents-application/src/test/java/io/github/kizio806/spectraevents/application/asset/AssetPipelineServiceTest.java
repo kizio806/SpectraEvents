@@ -38,7 +38,7 @@ public class AssetPipelineServiceTest {
     ResourcePackBuilder mockBuilder = new ResourcePackBuilder(tempDir.resolve("out"));
 
     service =
-        new AssetPipelineService(mockImport, mockBuilder, tempDir, AssetTargetProfile.PROFILE_26_1);
+        new AssetPipelineService(mockImport, mockBuilder, tempDir, AssetTargetProfile.PROFILE_1_21);
   }
 
   @Test
@@ -51,7 +51,7 @@ public class AssetPipelineServiceTest {
     Assertions.assertTrue(service.listModels().contains("test"));
     Assertions.assertNotNull(service.getModelInfo("test"));
     Assertions.assertTrue(
-        Files.isRegularFile(tempDir.resolve("out").resolve("spectraevents-profile_26_1.zip")));
+        Files.isRegularFile(tempDir.resolve("out").resolve("spectraevents-profile_1_21.zip")));
   }
 
   @Test
@@ -80,7 +80,7 @@ public class AssetPipelineServiceTest {
     Assertions.assertTrue(service.isReady());
     Assertions.assertFalse(service.isBuilding());
     Assertions.assertNull(service.lastFailure());
-    Assertions.assertEquals(AssetTargetProfile.PROFILE_26_1, service.targetProfile());
+    Assertions.assertEquals(AssetTargetProfile.PROFILE_1_21, service.targetProfile());
   }
 
   @Test
@@ -106,7 +106,7 @@ public class AssetPipelineServiceTest {
     ResourcePackBuilder mockBuilder = new ResourcePackBuilder(tempDir.resolve("out-empty"));
     AssetPipelineService emptyService =
         new AssetPipelineService(
-            emptyImport, mockBuilder, tempDir, AssetTargetProfile.PROFILE_26_1);
+            emptyImport, mockBuilder, tempDir, AssetTargetProfile.PROFILE_1_21);
 
     String name = "empty.spectra.zip";
     Files.writeString(tempDir.resolve(name), "empty");
@@ -162,7 +162,7 @@ public class AssetPipelineServiceTest {
     ResourcePackBuilder mockBuilder = new ResourcePackBuilder(tempDir.resolve("out-fail"));
     AssetPipelineService failingService =
         new AssetPipelineService(
-            failingImport, mockBuilder, tempDir, AssetTargetProfile.PROFILE_26_1);
+            failingImport, mockBuilder, tempDir, AssetTargetProfile.PROFILE_1_21);
 
     String name = "failing.spectra.zip";
     Files.writeString(tempDir.resolve(name), "broken");
@@ -179,7 +179,7 @@ public class AssetPipelineServiceTest {
             source -> null,
             new ResourcePackBuilder(tempDir.resolve("out_non_existent")),
             missingDir,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
 
     nonExistentService.buildAssets();
     Assertions.assertTrue(nonExistentService.isReady());
@@ -199,7 +199,7 @@ public class AssetPipelineServiceTest {
 
     AssetPipelineService failingService =
         new AssetPipelineService(
-            failingImport, mockBuilder, srcDir, AssetTargetProfile.PROFILE_26_1);
+            failingImport, mockBuilder, srcDir, AssetTargetProfile.PROFILE_1_21);
 
     IllegalStateException ex =
         Assertions.assertThrows(IllegalStateException.class, failingService::buildAssets);
@@ -239,7 +239,7 @@ public class AssetPipelineServiceTest {
 
     AssetPipelineService registrarService =
         new AssetPipelineService(
-            mockImport, mockBuilder, tempDir, AssetTargetProfile.PROFILE_26_1, mockRegistrar);
+            mockImport, mockBuilder, tempDir, AssetTargetProfile.PROFILE_1_21, mockRegistrar);
 
     String bbmodelName = "custom.bbmodel";
     Files.writeString(tempDir.resolve(bbmodelName), "bbmodel-data");

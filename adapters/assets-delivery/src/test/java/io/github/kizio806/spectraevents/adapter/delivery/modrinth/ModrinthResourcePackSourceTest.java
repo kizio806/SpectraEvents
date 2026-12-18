@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class ModrinthResourcePackSourceTest {
 
-  private static final String TEST_MINECRAFT_VERSION = "26.1.1";
+  private static final String TEST_MINECRAFT_VERSION = "1.21.1";
   private static final String TEST_PLUGIN_VERSION = "1.0.0";
 
   private static class StubClient extends ModrinthApiClient {
@@ -25,7 +25,7 @@ class ModrinthResourcePackSourceTest {
     public CompletableFuture<String> getProjectVersions(
         String projectId, String loader, String gameVersion) {
       requestedGameVersion = gameVersion;
-      if ("26.3".equals(gameVersion) && "[]".equals(fixture)) {
+      if ("1.21.11".equals(gameVersion) && "[]".equals(fixture)) {
         return CompletableFuture.completedFuture("[]");
       }
       return CompletableFuture.completedFuture(fixture);
@@ -40,7 +40,7 @@ class ModrinthResourcePackSourceTest {
         [
           {
             "id": "v1",
-            "version_number": "1.0.0+26.1",
+            "version_number": "1.0.0+1.21",
             "files": [
               {
                 "url": "https://cdn.modrinth.com/data/xyz/versions/v1/pack.zip",
@@ -60,13 +60,13 @@ class ModrinthResourcePackSourceTest {
     ModrinthResourcePackSource source =
         new ModrinthResourcePackSource(mockClient, "xyz", TEST_MINECRAFT_VERSION);
     ResourcePackDescriptor desc =
-        source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1).get();
+        source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21).get();
 
-    Assertions.assertEquals("1.0.0+26.1", desc.version());
+    Assertions.assertEquals("1.0.0+1.21", desc.version());
     Assertions.assertEquals("https://cdn.modrinth.com/data/xyz/versions/v1/pack.zip", desc.url());
     Assertions.assertEquals("a".repeat(40), desc.sha1());
     Assertions.assertEquals("d".repeat(128), desc.sha512());
-    Assertions.assertEquals("26.1", mockClient.requestedGameVersion);
+    Assertions.assertEquals("1.21", mockClient.requestedGameVersion);
   }
 
   @Test
@@ -74,12 +74,13 @@ class ModrinthResourcePackSourceTest {
     String fixture = "[]";
     StubClient mockClient = new StubClient(fixture);
 
-    ModrinthResourcePackSource source = new ModrinthResourcePackSource(mockClient, "xyz", "26.3");
+    ModrinthResourcePackSource source =
+        new ModrinthResourcePackSource(mockClient, "xyz", "1.21.11");
     ExecutionException ex =
         Assertions.assertThrows(
             ExecutionException.class,
             () -> {
-              source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_3).get();
+              source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21_11).get();
             });
     Assertions.assertTrue(ex.getCause().getMessage().contains("not found"));
   }
@@ -92,7 +93,7 @@ class ModrinthResourcePackSourceTest {
         [
           {
             "id": "unapproved",
-            "version_number": "1.0.0+26.1",
+            "version_number": "1.0.0+1.21",
             "files": [{"url": "https://cdn.modrinth.com/unapproved.zip", "primary": true, "size": 1, "hashes": {"sha1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]
           },
           {
@@ -106,7 +107,7 @@ class ModrinthResourcePackSourceTest {
     ResourcePackDescriptor descriptor =
         new ModrinthResourcePackSource(
                 new StubClient(fixture), "xyz", TEST_MINECRAFT_VERSION, "approved")
-            .resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1)
+            .resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21)
             .get();
 
     Assertions.assertEquals("approved", descriptor.id());
@@ -122,7 +123,7 @@ class ModrinthResourcePackSourceTest {
     ExecutionException exception =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_2).get());
+            () -> source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21_4).get());
 
     Assertions.assertTrue(exception.getCause().getMessage().contains("does not match"));
   }
@@ -134,7 +135,7 @@ class ModrinthResourcePackSourceTest {
         [
           {
             "id": "v1",
-            "version_number": "1.0.0+26.1",
+            "version_number": "1.0.0+1.21",
             "files": [
               {
                 "url": "http://cdn.modrinth.com/data/xyz/versions/v1/pack.jar",
@@ -156,7 +157,7 @@ class ModrinthResourcePackSourceTest {
         Assertions.assertThrows(
             ExecutionException.class,
             () -> {
-              source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1).get();
+              source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21).get();
             });
     Assertions.assertTrue(ex.getCause().getMessage().contains("invalid"));
   }
@@ -166,10 +167,10 @@ class ModrinthResourcePackSourceTest {
     StubClient mockClient = new StubClient("[]");
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ModrinthResourcePackSource(mockClient, "<PROJECT_ID>", "26.1.1"));
+        () -> new ModrinthResourcePackSource(mockClient, "<PROJECT_ID>", "1.21.1"));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ModrinthResourcePackSource(mockClient, "", "26.1.1"));
+        () -> new ModrinthResourcePackSource(mockClient, "", "1.21.1"));
   }
 
   @Test
@@ -179,7 +180,7 @@ class ModrinthResourcePackSourceTest {
         [
           {
             "id": "v1",
-            "version_number": "1.0.0+26.1",
+            "version_number": "1.0.0+1.21",
             "files": [
               {
                 "url": "https://cdn.modrinth.com/pack.zip",
@@ -196,7 +197,7 @@ class ModrinthResourcePackSourceTest {
     ModrinthResourcePackSource source =
         new ModrinthResourcePackSource(mockClient, "xyz", TEST_MINECRAFT_VERSION);
     ResourcePackDescriptor desc =
-        source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1).get();
+        source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21).get();
     Assertions.assertEquals("b".repeat(40), desc.sha1());
   }
 
@@ -207,7 +208,7 @@ class ModrinthResourcePackSourceTest {
         [
           {
             "id": "v1",
-            "version_number": "1.0.0+26.1",
+            "version_number": "1.0.0+1.21",
             "files": [
               {"url": "https://cdn.modrinth.com/pack1.zip", "size": 100, "hashes": {"sha1": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
               {"url": "https://cdn.modrinth.com/pack2.zip", "size": 100, "hashes": {"sha1": "cccccccccccccccccccccccccccccccccccccccc"}}
@@ -221,7 +222,7 @@ class ModrinthResourcePackSourceTest {
     ExecutionException ex =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1).get());
+            () -> source.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21).get());
     Assertions.assertTrue(
         ex.getCause().getMessage().contains("unambiguously determine primary file"));
   }
@@ -233,7 +234,7 @@ class ModrinthResourcePackSourceTest {
         [
           {
             "id": "v1",
-            "version_number": "1.0.0+26.1",
+            "version_number": "1.0.0+1.21",
             "files": [
               {"url": "https://cdn.modrinth.com/pack.zip", "primary": true, "size": 100, "hashes": {}}
             ]
@@ -246,7 +247,7 @@ class ModrinthResourcePackSourceTest {
     ExecutionException ex1 =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> source1.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1).get());
+            () -> source1.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21).get());
     Assertions.assertTrue(ex1.getCause().getMessage().contains("missing sha1 hash"));
 
     String fixtureZeroSize =
@@ -254,7 +255,7 @@ class ModrinthResourcePackSourceTest {
         [
           {
             "id": "v1",
-            "version_number": "1.0.0+26.1",
+            "version_number": "1.0.0+1.21",
             "files": [
               {"url": "https://cdn.modrinth.com/pack.zip", "primary": true, "size": 0, "hashes": {"sha1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
             ]
@@ -267,7 +268,7 @@ class ModrinthResourcePackSourceTest {
     ExecutionException ex2 =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> source2.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1).get());
+            () -> source2.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21).get());
     Assertions.assertTrue(ex2.getCause().getMessage().contains("size must be greater than 0"));
   }
 
@@ -278,24 +279,24 @@ class ModrinthResourcePackSourceTest {
     // 1. ProjectId starts with '<' or is null
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ModrinthResourcePackSource(mockClient, null, "26.1"));
+        () -> new ModrinthResourcePackSource(mockClient, null, "1.21"));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ModrinthResourcePackSource(mockClient, "<your-project-id>", "26.1"));
+        () -> new ModrinthResourcePackSource(mockClient, "<your-project-id>", "1.21"));
 
     // 2. VersionId is null
     ModrinthResourcePackSource nullVerSource =
-        new ModrinthResourcePackSource(mockClient, "proj-id", "26.1", null);
+        new ModrinthResourcePackSource(mockClient, "proj-id", "1.21", null);
     Assertions.assertNotNull(nullVerSource);
 
     // 3. Pinned versionId not found
     ModrinthResourcePackSource pinnedMissing =
-        new ModrinthResourcePackSource(mockClient, "proj-id", "26.1", "pinned-404");
+        new ModrinthResourcePackSource(mockClient, "proj-id", "1.21", "pinned-404");
     ExecutionException exPinned =
         Assertions.assertThrows(
             ExecutionException.class,
             () ->
-                pinnedMissing.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1).get());
+                pinnedMissing.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21).get());
     Assertions.assertTrue(exPinned.getCause().getMessage().contains("pinned-404"));
 
     // 4. URL not ending in .zip
@@ -304,7 +305,7 @@ class ModrinthResourcePackSourceTest {
         [
           {
             "id": "v1",
-            "version_number": "1.0.0+26.1",
+            "version_number": "1.0.0+1.21",
             "files": [
               {"url": "https://cdn.modrinth.com/pack.jar", "primary": true, "size": 100, "hashes": {"sha1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
             ]
@@ -312,11 +313,11 @@ class ModrinthResourcePackSourceTest {
         ]
         """;
     ModrinthResourcePackSource nonZipSource =
-        new ModrinthResourcePackSource(new StubClient(fixtureNonZip), "proj-id", "26.1");
+        new ModrinthResourcePackSource(new StubClient(fixtureNonZip), "proj-id", "1.21");
     ExecutionException exNonZip =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> nonZipSource.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1).get());
+            () -> nonZipSource.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21).get());
     Assertions.assertTrue(exNonZip.getCause().getMessage().contains("must be HTTPS and .zip"));
 
     // 5. Multiple versions in list where first doesn't match expectedVersion, and multiple files
@@ -331,7 +332,7 @@ class ModrinthResourcePackSourceTest {
           },
           {
             "id": "match-v",
-            "version_number": "1.0.0+26.1",
+            "version_number": "1.0.0+1.21",
             "files": [
               {"url": "https://cdn.modrinth.com/secondary.zip", "primary": false, "size": 100, "hashes": {"sha1": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
               {"url": "https://cdn.modrinth.com/primary.zip", "primary": true, "size": 200, "hashes": {"sha1": "cccccccccccccccccccccccccccccccccccccccc"}}
@@ -340,10 +341,10 @@ class ModrinthResourcePackSourceTest {
         ]
         """;
     ModrinthResourcePackSource multiSource =
-        new ModrinthResourcePackSource(new StubClient(fixtureMultiple), "proj-id", "26.1");
+        new ModrinthResourcePackSource(new StubClient(fixtureMultiple), "proj-id", "1.21");
     ResourcePackDescriptor multiDesc =
         Assertions.assertDoesNotThrow(
-            () -> multiSource.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1).get());
+            () -> multiSource.resolve(TEST_PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21).get());
     Assertions.assertEquals("https://cdn.modrinth.com/primary.zip", multiDesc.url());
   }
 }

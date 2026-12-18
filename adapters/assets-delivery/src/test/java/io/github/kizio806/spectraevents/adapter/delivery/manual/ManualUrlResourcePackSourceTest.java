@@ -17,7 +17,7 @@ class ManualUrlResourcePackSourceTest {
         new ManualUrlResourcePackSource("https://example.com/pack.zip", "a".repeat(40));
 
     ResourcePackDescriptor desc =
-        source.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get();
+        source.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get();
     Assertions.assertEquals("https://example.com/pack.zip", desc.url());
     Assertions.assertEquals("a".repeat(40), desc.sha1());
     Assertions.assertEquals("MANUAL", desc.source());
@@ -30,7 +30,7 @@ class ManualUrlResourcePackSourceTest {
         Assertions.assertThrows(
             ExecutionException.class,
             () -> {
-              source.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get();
+              source.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get();
             });
     Assertions.assertTrue(ex.getCause().getMessage().contains("empty"));
   }
@@ -43,7 +43,7 @@ class ManualUrlResourcePackSourceTest {
         Assertions.assertThrows(
             ExecutionException.class,
             () -> {
-              source.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get();
+              source.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get();
             });
     Assertions.assertTrue(ex.getCause().getMessage().contains("exactly 40"));
   }
@@ -56,7 +56,7 @@ class ManualUrlResourcePackSourceTest {
         Assertions.assertThrows(
             ExecutionException.class,
             () -> {
-              source.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get();
+              source.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get();
             });
     Assertions.assertTrue(ex.getCause().getMessage().contains("HTTPS"));
   }
@@ -68,7 +68,7 @@ class ManualUrlResourcePackSourceTest {
     ExecutionException exNull =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> nullSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get());
+            () -> nullSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get());
     Assertions.assertTrue(exNull.getCause().getMessage().contains("empty"));
 
     // Invalid URI syntax
@@ -77,7 +77,7 @@ class ManualUrlResourcePackSourceTest {
     ExecutionException exBadUri =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> badUriSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get());
+            () -> badUriSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get());
     Assertions.assertTrue(
         exBadUri.getCause().getMessage().contains("Invalid manual source URL format"));
 
@@ -87,7 +87,7 @@ class ManualUrlResourcePackSourceTest {
     ExecutionException exNoHost =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> noHostSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get());
+            () -> noHostSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get());
     Assertions.assertTrue(exNoHost.getCause().getMessage().contains("HTTPS .zip URL"));
 
     // UserInfo present
@@ -96,7 +96,7 @@ class ManualUrlResourcePackSourceTest {
     ExecutionException exUserInfo =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> userInfoSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get());
+            () -> userInfoSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get());
     Assertions.assertTrue(exUserInfo.getCause().getMessage().contains("HTTPS .zip URL"));
 
     // Fragment present
@@ -105,7 +105,7 @@ class ManualUrlResourcePackSourceTest {
     ExecutionException exFragment =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> fragmentSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get());
+            () -> fragmentSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get());
     Assertions.assertTrue(exFragment.getCause().getMessage().contains("HTTPS .zip URL"));
 
     // Non-zip extension
@@ -114,7 +114,7 @@ class ManualUrlResourcePackSourceTest {
     ExecutionException exNonZip =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> nonZipSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get());
+            () -> nonZipSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get());
     Assertions.assertTrue(exNonZip.getCause().getMessage().contains("HTTPS .zip URL"));
 
     // Invalid SHA-1 (non-hex characters or bad length)
@@ -123,7 +123,7 @@ class ManualUrlResourcePackSourceTest {
     ExecutionException exBadSha =
         Assertions.assertThrows(
             ExecutionException.class,
-            () -> badShaSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_26_3).get());
+            () -> badShaSource.resolve(TEST_VERSION, AssetTargetProfile.PROFILE_1_21_11).get());
     Assertions.assertTrue(exBadSha.getCause().getMessage().contains("exactly 40 hexadecimal"));
   }
 }

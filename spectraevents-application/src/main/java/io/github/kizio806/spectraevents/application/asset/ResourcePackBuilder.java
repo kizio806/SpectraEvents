@@ -159,9 +159,16 @@ public final class ResourcePackBuilder {
   }
 
   private static String packMeta(AssetTargetProfile profile) {
+    if (profile.getMajorFormat() < 69) {
+      return String.format(
+          Locale.ROOT,
+          "{\"pack\":{\"description\":\"SpectraEvents generated assets\",\"pack_format\":%d}}",
+          profile.getMajorFormat());
+    }
     return String.format(
         Locale.ROOT,
-        "{\"pack\":{\"description\":\"SpectraEvents generated assets\",\"min_format\":[%d,%d],\"max_format\":[%d,%d]}}",
+        "{\"pack\":{\"description\":\"SpectraEvents generated assets\",\"pack_format\":%d,\"min_format\":[%d,%d],\"max_format\":[%d,%d]}}",
+        profile.getMajorFormat(),
         profile.getMajorFormat(),
         profile.getMinorFormat(),
         profile.getMajorFormat(),

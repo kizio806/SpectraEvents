@@ -22,7 +22,7 @@ dependencies {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release.set(25)
+    options.release.set(21)
 }
 
 tasks.processResources {
@@ -125,7 +125,7 @@ val verifyPluginArtifact =
                 pluginDescriptor.contains(
                     "main: io.github.kizio806.spectraevents.platform.paper.SpectraEventsPlugin",
                 ) &&
-                    pluginDescriptor.contains("api-version: '26.1'") &&
+                    pluginDescriptor.contains("api-version: '1.21'") &&
                     pluginDescriptor.contains("folia-supported: true")
 
             if (missing.isNotEmpty() || forbidden.isNotEmpty() || !descriptorValid) {
@@ -145,7 +145,7 @@ tasks.named("check") {
 }
 
 tasks.named<RunServer>("runServer") {
-    minecraftVersion("26.4.1")
+    minecraftVersion("1.21.11")
     runDirectory(rootProject.file("server"))
     pluginJars(shadowJar.flatMap { it.archiveFile })
 }
@@ -174,7 +174,7 @@ tasks.register<RunServer>("runModelTestServer") {
         prepareModelTestServer,
         ":adapters:assets-blockbench:buildReleaseResourcePacks",
     )
-    minecraftVersion("26.4.1")
+    minecraftVersion("1.21.11")
     runDirectory(localModelTestDirectory.get().asFile)
     pluginJars(shadowJar.flatMap { it.archiveFile })
 }

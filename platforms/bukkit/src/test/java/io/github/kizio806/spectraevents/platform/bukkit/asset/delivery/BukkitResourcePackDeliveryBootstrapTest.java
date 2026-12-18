@@ -48,7 +48,7 @@ class BukkitResourcePackDeliveryBootstrapTest {
                 new Class<?>[] {Server.class},
                 (proxy, method, args) -> {
                   if ("getBukkitVersion".equals(method.getName())) {
-                    return "26.1.0-R0.1-SNAPSHOT";
+                    return "1.21.11-R0.1-SNAPSHOT";
                   }
                   return null;
                 });
@@ -65,7 +65,7 @@ class BukkitResourcePackDeliveryBootstrapTest {
                   return null;
                 });
 
-    assertEquals("26.1.0", BukkitResourcePackDeliveryBootstrap.minecraftVersion(dummyPlugin));
+    assertEquals("1.21.11", BukkitResourcePackDeliveryBootstrap.minecraftVersion(dummyPlugin));
   }
 
   @Test
@@ -77,7 +77,7 @@ class BukkitResourcePackDeliveryBootstrapTest {
                 new Class<?>[] {Server.class},
                 (proxy, method, args) -> {
                   if ("getBukkitVersion".equals(method.getName())) {
-                    return "26.1.0";
+                    return "1.21.11";
                   }
                   return null;
                 });
@@ -94,12 +94,12 @@ class BukkitResourcePackDeliveryBootstrapTest {
                   return null;
                 });
 
-    assertEquals("26.1.0", BukkitResourcePackDeliveryBootstrap.minecraftVersion(dummyPlugin));
+    assertEquals("1.21.11", BukkitResourcePackDeliveryBootstrap.minecraftVersion(dummyPlugin));
   }
 
   @Test
   void testIsEnabled() throws IOException {
-    Plugin dummyPlugin = createMockPlugin(tempDir, "26.1.0");
+    Plugin dummyPlugin = createMockPlugin(tempDir, "1.21.11");
     assertFalse(BukkitResourcePackDeliveryBootstrap.isEnabled(dummyPlugin));
 
     Path configFile = tempDir.resolve(BukkitResourcePackDeliveryBootstrap.CONFIG_FILE);
@@ -114,14 +114,14 @@ class BukkitResourcePackDeliveryBootstrapTest {
 
   @Test
   void testConfigureWhenDisabled() throws IOException {
-    Plugin dummyPlugin = createMockPlugin(tempDir, "26.1.0");
+    Plugin dummyPlugin = createMockPlugin(tempDir, "1.21.11");
     LocaleCatalog locales = new FileSystemLocaleLoader(tempDir).loadCatalog("en-US");
 
     CompletableFuture<Void> future =
         BukkitResourcePackDeliveryBootstrap.configure(
             dummyPlugin,
             "1.0.0",
-            AssetTargetProfile.PROFILE_26_1,
+            AssetTargetProfile.PROFILE_1_21,
             locales,
             (service, settings) -> new Listener() {});
 
@@ -139,10 +139,10 @@ class BukkitResourcePackDeliveryBootstrapTest {
             + "prompt: \"pack.prompt\"\n";
     Files.writeString(tempDir.resolve(BukkitResourcePackDeliveryBootstrap.CONFIG_FILE), yaml);
 
-    Plugin plugin = createMockPlugin(tempDir, "26.1.0-R0.1-SNAPSHOT");
+    Plugin plugin = createMockPlugin(tempDir, "1.21.11-R0.1-SNAPSHOT");
     assertTrue(BukkitResourcePackDeliveryBootstrap.isEnabled(plugin));
 
-    AssetTargetProfile profile = AssetTargetProfile.forMinecraftVersion("26.1.0");
+    AssetTargetProfile profile = AssetTargetProfile.forMinecraftVersion("1.21.11");
     LocaleCatalog locales = LocaleCatalog.of(java.util.Map.of());
 
     CompletableFuture<Void> future =

@@ -17,31 +17,31 @@ class ResourcePackDeliveryCoordinatorTest {
         (pluginVersion, profile) -> CompletableFuture.completedFuture(descriptor);
     ResourcePackDeliveryCoordinator coordinator =
         new ResourcePackDeliveryCoordinator(
-            source, cache, PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1, CONFIG_ID);
+            source, cache, PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21, CONFIG_ID);
 
     Assertions.assertEquals(descriptor, coordinator.refresh().join());
     Assertions.assertEquals(
         descriptor,
-        cache.get(PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1, CONFIG_ID).orElseThrow());
+        cache.get(PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21, CONFIG_ID).orElseThrow());
   }
 
   @Test
   void refreshFailureRetainsLastKnownGoodDescriptorForExistingPlayers() {
     ResourcePackDescriptorCache cache = new ResourcePackDescriptorCache();
     ResourcePackDescriptor descriptor = descriptor();
-    cache.put(descriptor, PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1, CONFIG_ID);
+    cache.put(descriptor, PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21, CONFIG_ID);
     ResourcePackSourcePort failing =
         (pluginVersion, profile) ->
             CompletableFuture.failedFuture(new IllegalStateException("network failure"));
     ResourcePackDeliveryCoordinator coordinator =
         new ResourcePackDeliveryCoordinator(
-            failing, cache, PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1, CONFIG_ID);
+            failing, cache, PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21, CONFIG_ID);
 
     Assertions.assertThrows(
         java.util.concurrent.CompletionException.class, () -> coordinator.refresh().join());
     Assertions.assertEquals(
         descriptor,
-        cache.get(PLUGIN_VERSION, AssetTargetProfile.PROFILE_26_1, CONFIG_ID).orElseThrow());
+        cache.get(PLUGIN_VERSION, AssetTargetProfile.PROFILE_1_21, CONFIG_ID).orElseThrow());
   }
 
   @Test
@@ -90,7 +90,7 @@ class ResourcePackDeliveryCoordinatorTest {
         "a".repeat(40),
         null,
         1L,
-        AssetTargetProfile.PROFILE_26_1,
+        AssetTargetProfile.PROFILE_1_21,
         "MANUAL");
   }
 }

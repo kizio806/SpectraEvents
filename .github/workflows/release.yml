@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  JAVA_VERSION: '25'
+  JAVA_VERSION: '21'
 
 jobs:
   build:
@@ -120,7 +120,7 @@ jobs:
             -PreleaseResourcePackOutputDir="$GITHUB_WORKSPACE/release-artifacts/resource-packs" \
             --console=plain
           test "$(find release-artifacts -maxdepth 1 -name "${ARTIFACT_BASE}-*.jar" | wc -l)" -eq 2
-          test "$(find release-artifacts/resource-packs -maxdepth 1 -name 'spectraevents-profile_*.zip' | wc -l)" -eq 4
+          test "$(find release-artifacts/resource-packs -maxdepth 1 -name 'spectraevents-profile_*.zip' | wc -l)" -eq 8
           (cd release-artifacts && find . -type f \( -name "${ARTIFACT_BASE}-*.jar" -o -name 'spectraevents-profile_*.zip' \) -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
           (cd release-artifacts && sha256sum -c SHA256SUMS.txt)
 
@@ -140,28 +140,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { server: paper, family: paper, version: '26.1' }
-          - { server: paper, family: paper, version: '26.2' }
-          - { server: paper, family: paper, version: '26.3' }
-          - { server: paper, family: paper, version: '26.4' }
-          - { server: paper, family: paper, version: '26.4.1' }
-          - { server: purpur, family: paper, version: '26.1' }
-          - { server: purpur, family: paper, version: '26.2' }
-          - { server: purpur, family: paper, version: '26.3' }
-          - { server: purpur, family: paper, version: '26.4' }
-          - { server: folia, family: paper, version: '26.1' }
-          - { server: folia, family: paper, version: '26.2' }
-          - { server: folia, family: paper, version: '26.3' }
-          - { server: spigot, family: spigot, version: '26.1' }
-          - { server: spigot, family: spigot, version: '26.2' }
-          - { server: spigot, family: spigot, version: '26.3' }
-          - { server: spigot, family: spigot, version: '26.4' }
-          - { server: spigot, family: spigot, version: '26.4.1' }
-          - { server: craftbukkit, family: spigot, version: '26.1' }
-          - { server: craftbukkit, family: spigot, version: '26.2' }
-          - { server: craftbukkit, family: spigot, version: '26.3' }
-          - { server: craftbukkit, family: spigot, version: '26.4' }
-          - { server: craftbukkit, family: spigot, version: '26.4.1' }
+          - { server: paper, family: paper, version: '1.21.1' }
+          - { server: paper, family: paper, version: '1.21.4' }
+          - { server: paper, family: paper, version: '1.21.8' }
+          - { server: paper, family: paper, version: '1.21.11' }
+          - { server: purpur, family: paper, version: '1.21.1' }
+          - { server: purpur, family: paper, version: '1.21.4' }
+          - { server: purpur, family: paper, version: '1.21.8' }
+          - { server: purpur, family: paper, version: '1.21.11' }
+          - { server: folia, family: paper, version: '1.21.4' }
+          - { server: folia, family: paper, version: '1.21.8' }
+          - { server: folia, family: paper, version: '1.21.11' }
+          - { server: spigot, family: spigot, version: '1.21.1' }
+          - { server: spigot, family: spigot, version: '1.21.4' }
+          - { server: spigot, family: spigot, version: '1.21.8' }
+          - { server: spigot, family: spigot, version: '1.21.11' }
+          - { server: craftbukkit, family: spigot, version: '1.21.1' }
+          - { server: craftbukkit, family: spigot, version: '1.21.4' }
+          - { server: craftbukkit, family: spigot, version: '1.21.8' }
+          - { server: craftbukkit, family: spigot, version: '1.21.11' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -178,7 +175,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .gradle/runtime-server-cache
-          key: runtime-${{ matrix.server }}-${{ matrix.version }}-java25
+          key: runtime-${{ matrix.server }}-${{ matrix.version }}-java21
       - name: Exercise lifecycle, cleanup, and restart recovery
         shell: bash
         run: |
@@ -250,74 +247,148 @@ jobs:
             echo "CurseForge token is not configured (CurseForge publishing will be skipped)."
           fi
 
-      - name: Publish Modrinth resource pack for Minecraft 26.1
-        id: modrinth_pack_26_1
+      - name: Publish Modrinth resource pack for Minecraft 1.21 - 1.21.1
+        id: modrinth_pack_1_21
         uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
         with:
           modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 26.1
-          version: ${{ needs.build.outputs.version }}+26.1
-          version-type: ${{ needs.build.outputs.modrinth_type }}
-          game-versions: 26.1
-          game-version-filter: releases
-          loaders: minecraft
-          environment: client
-          modrinth-featured: false
-          files: release-artifacts/resource-packs/spectraevents-profile_26_1.zip
-          changelog-file: release-notes.md
-
-      - name: Publish Modrinth resource pack for Minecraft 26.2
-        id: modrinth_pack_26_2
-        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
-        with:
-          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 26.2
-          version: ${{ needs.build.outputs.version }}+26.2
-          version-type: ${{ needs.build.outputs.modrinth_type }}
-          game-versions: 26.2
-          game-version-filter: releases
-          loaders: minecraft
-          environment: client
-          modrinth-featured: false
-          files: release-artifacts/resource-packs/spectraevents-profile_26_2.zip
-          changelog-file: release-notes.md
-
-      - name: Publish Modrinth resource pack for Minecraft 26.3
-        id: modrinth_pack_26_3
-        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
-        with:
-          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 26.3
-          version: ${{ needs.build.outputs.version }}+26.3
-          version-type: ${{ needs.build.outputs.modrinth_type }}
-          game-versions: 26.3
-          game-version-filter: releases
-          loaders: minecraft
-          environment: client
-          modrinth-featured: false
-          files: release-artifacts/resource-packs/spectraevents-profile_26_3.zip
-          changelog-file: release-notes.md
-
-      - name: Publish Modrinth resource pack for Minecraft 26.4 / 26.4.1
-        id: modrinth_pack_26_4
-        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
-        with:
-          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 26.4
-          version: ${{ needs.build.outputs.version }}+26.4
+          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 1.21–1.21.1
+          version: ${{ needs.build.outputs.version }}+1.21
           version-type: ${{ needs.build.outputs.modrinth_type }}
           game-versions: |
-            26.4
-            26.4.1
+            1.21
+            1.21.1
           game-version-filter: releases
           loaders: minecraft
           environment: client
           modrinth-featured: false
-          files: release-artifacts/resource-packs/spectraevents-profile_26_4.zip
+          files: release-artifacts/resource-packs/spectraevents-profile_1_21.zip
+          changelog-file: release-notes.md
+
+      - name: Publish Modrinth resource pack for Minecraft 1.21.2 - 1.21.3
+        id: modrinth_pack_1_21_2
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 1.21.2–1.21.3
+          version: ${{ needs.build.outputs.version }}+1.21.2
+          version-type: ${{ needs.build.outputs.modrinth_type }}
+          game-versions: |
+            1.21.2
+            1.21.3
+          game-version-filter: releases
+          loaders: minecraft
+          environment: client
+          modrinth-featured: false
+          files: release-artifacts/resource-packs/spectraevents-profile_1_21_2.zip
+          changelog-file: release-notes.md
+
+      - name: Publish Modrinth resource pack for Minecraft 1.21.4
+        id: modrinth_pack_1_21_4
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 1.21.4
+          version: ${{ needs.build.outputs.version }}+1.21.4
+          version-type: ${{ needs.build.outputs.modrinth_type }}
+          game-versions: 1.21.4
+          game-version-filter: releases
+          loaders: minecraft
+          environment: client
+          modrinth-featured: false
+          files: release-artifacts/resource-packs/spectraevents-profile_1_21_4.zip
+          changelog-file: release-notes.md
+
+      - name: Publish Modrinth resource pack for Minecraft 1.21.5
+        id: modrinth_pack_1_21_5
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 1.21.5
+          version: ${{ needs.build.outputs.version }}+1.21.5
+          version-type: ${{ needs.build.outputs.modrinth_type }}
+          game-versions: 1.21.5
+          game-version-filter: releases
+          loaders: minecraft
+          environment: client
+          modrinth-featured: false
+          files: release-artifacts/resource-packs/spectraevents-profile_1_21_5.zip
+          changelog-file: release-notes.md
+
+      - name: Publish Modrinth resource pack for Minecraft 1.21.6
+        id: modrinth_pack_1_21_6
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 1.21.6
+          version: ${{ needs.build.outputs.version }}+1.21.6
+          version-type: ${{ needs.build.outputs.modrinth_type }}
+          game-versions: 1.21.6
+          game-version-filter: releases
+          loaders: minecraft
+          environment: client
+          modrinth-featured: false
+          files: release-artifacts/resource-packs/spectraevents-profile_1_21_6.zip
+          changelog-file: release-notes.md
+
+      - name: Publish Modrinth resource pack for Minecraft 1.21.7 - 1.21.8
+        id: modrinth_pack_1_21_7
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 1.21.7–1.21.8
+          version: ${{ needs.build.outputs.version }}+1.21.7
+          version-type: ${{ needs.build.outputs.modrinth_type }}
+          game-versions: |
+            1.21.7
+            1.21.8
+          game-version-filter: releases
+          loaders: minecraft
+          environment: client
+          modrinth-featured: false
+          files: release-artifacts/resource-packs/spectraevents-profile_1_21_7.zip
+          changelog-file: release-notes.md
+
+      - name: Publish Modrinth resource pack for Minecraft 1.21.9 - 1.21.10
+        id: modrinth_pack_1_21_9
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 1.21.9–1.21.10
+          version: ${{ needs.build.outputs.version }}+1.21.9
+          version-type: ${{ needs.build.outputs.modrinth_type }}
+          game-versions: |
+            1.21.9
+            1.21.10
+          game-version-filter: releases
+          loaders: minecraft
+          environment: client
+          modrinth-featured: false
+          files: release-artifacts/resource-packs/spectraevents-profile_1_21_9.zip
+          changelog-file: release-notes.md
+
+      - name: Publish Modrinth resource pack for Minecraft 1.21.11
+        id: modrinth_pack_1_21_11
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ secrets.MODRINTH_RESOURCE_PACK_PROJECT_ID || vars.MODRINTH_RESOURCE_PACK_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          name: SpectraEvents Assets ${{ needs.build.outputs.version }} — Minecraft 1.21.11
+          version: ${{ needs.build.outputs.version }}+1.21.11
+          version-type: ${{ needs.build.outputs.modrinth_type }}
+          game-versions: 1.21.11
+          game-version-filter: releases
+          loaders: minecraft
+          environment: client
+          modrinth-featured: false
+          files: release-artifacts/resource-packs/spectraevents-profile_1_21_11.zip
           changelog-file: release-notes.md
 
       - name: Publish Paper, Purpur, and Folia distribution to Modrinth & CurseForge
@@ -332,19 +403,24 @@ jobs:
           version: ${{ needs.build.outputs.version }}.paper
           version-type: ${{ needs.build.outputs.modrinth_type }}
           game-versions: |
-            26.1
-            26.1.1
-            26.1.2
-            26.2
-            26.3
-            26.4
-            26.4.1
+            1.21
+            1.21.1
+            1.21.2
+            1.21.3
+            1.21.4
+            1.21.5
+            1.21.6
+            1.21.7
+            1.21.8
+            1.21.9
+            1.21.10
+            1.21.11
           game-version-filter: releases
           loaders: |
             paper
             purpur
             folia
-          java: 25
+          java: 21
           environment: server
           modrinth-featured: false
           files: release-artifacts/spectra-events-*-paper-purpur-folia.jar
@@ -362,18 +438,23 @@ jobs:
           version: ${{ needs.build.outputs.version }}.spigot
           version-type: ${{ needs.build.outputs.modrinth_type }}
           game-versions: |
-            26.1
-            26.1.1
-            26.1.2
-            26.2
-            26.3
-            26.4
-            26.4.1
+            1.21
+            1.21.1
+            1.21.2
+            1.21.3
+            1.21.4
+            1.21.5
+            1.21.6
+            1.21.7
+            1.21.8
+            1.21.9
+            1.21.10
+            1.21.11
           game-version-filter: releases
           loaders: |
             spigot
             bukkit
-          java: 25
+          java: 21
           environment: server
           modrinth-featured: false
           files: release-artifacts/spectra-events-*-spigot-bukkit.jar
@@ -389,11 +470,9 @@ jobs:
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           set -euo pipefail
-          EXTRA_FLAGS=()
+          EXTRA_FLAGS=(--latest=false)
           if [ "$PRERELEASE" = "true" ]; then
             EXTRA_FLAGS+=(--prerelease)
-          else
-            EXTRA_FLAGS+=(--latest)
           fi
           BASE_VERSION="${VERSION%%+*}"
           MC_RANGE="${VERSION#*+mc}"
@@ -411,10 +490,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           VERSION_IDS: |
-            ${{ steps.modrinth_pack_26_1.outputs.modrinth-version }}
-            ${{ steps.modrinth_pack_26_2.outputs.modrinth-version }}
-            ${{ steps.modrinth_pack_26_3.outputs.modrinth-version }}
-            ${{ steps.modrinth_pack_26_4.outputs.modrinth-version }}
+            ${{ steps.modrinth_pack_1_21.outputs.modrinth-version }}
+            ${{ steps.modrinth_pack_1_21_2.outputs.modrinth-version }}
+            ${{ steps.modrinth_pack_1_21_4.outputs.modrinth-version }}
+            ${{ steps.modrinth_pack_1_21_5.outputs.modrinth-version }}
+            ${{ steps.modrinth_pack_1_21_6.outputs.modrinth-version }}
+            ${{ steps.modrinth_pack_1_21_7.outputs.modrinth-version }}
+            ${{ steps.modrinth_pack_1_21_9.outputs.modrinth-version }}
+            ${{ steps.modrinth_pack_1_21_11.outputs.modrinth-version }}
             ${{ steps.modrinth_paper.outputs.modrinth-version }}
             ${{ steps.modrinth_spigot.outputs.modrinth-version }}
           GITHUB_RELEASE_OUTCOME: ${{ steps.github_release.outcome }}
@@ -440,7 +523,7 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ needs.build.outputs.version }}
-          PACK_OUTCOMES: "${{ steps.modrinth_pack_26_1.outcome }}/${{ steps.modrinth_pack_26_2.outcome }}/${{ steps.modrinth_pack_26_3.outcome }}/${{ steps.modrinth_pack_26_4.outcome }}"
+          PACK_OUTCOMES: "${{ steps.modrinth_pack_1_21.outcome }}/${{ steps.modrinth_pack_1_21_2.outcome }}/${{ steps.modrinth_pack_1_21_4.outcome }}/${{ steps.modrinth_pack_1_21_5.outcome }}/${{ steps.modrinth_pack_1_21_6.outcome }}/${{ steps.modrinth_pack_1_21_7.outcome }}/${{ steps.modrinth_pack_1_21_9.outcome }}/${{ steps.modrinth_pack_1_21_11.outcome }}"
           PAPER_OUTCOME: ${{ steps.modrinth_paper.outcome }}
           SPIGOT_OUTCOME: ${{ steps.modrinth_spigot.outcome }}
           RELEASE_OUTCOME: ${{ steps.github_release.outcome }}
@@ -449,7 +532,7 @@ jobs:
             echo "# SpectraEvents Release"
             echo "- Version: $VERSION"
             echo "- Runtime matrix: passed"
-            echo "- Modrinth resource packs (26.1/26.2/26.3/26.4): $PACK_OUTCOMES"
+            echo "- Modrinth resource packs (1.21–1.21.11): $PACK_OUTCOMES"
             echo "- Modrinth Paper/Purpur/Folia distribution: $PAPER_OUTCOME"
             echo "- Modrinth Spigot/CraftBukkit distribution: $SPIGOT_OUTCOME"
             echo "- GitHub Release: $RELEASE_OUTCOME"

@@ -298,12 +298,12 @@ public final class MockBukkitSetup {
                           yield null;
                         }
                         case "getName" -> "MockServer";
-                        case "getVersion" -> "26.1.0";
-                        case "getMinecraftVersion" -> "26.1.0";
+                        case "getVersion" -> "1.21.11";
+                        case "getMinecraftVersion" -> "1.21.11";
                         case "getBukkitVersion" ->
                             CUSTOM_BUKKIT_VERSION.get() != null
                                 ? CUSTOM_BUKKIT_VERSION.get()
-                                : "26.1.0-R0.1-SNAPSHOT";
+                                : "1.21.11-R0.1-SNAPSHOT";
                         case "getOnlinePlayers" -> List.copyOf(ONLINE_PLAYERS.values());
                         case "getPlayer" -> {
                           if (args == null || args.length == 0 || args[0] == null) {

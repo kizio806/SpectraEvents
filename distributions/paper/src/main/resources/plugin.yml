@@ -6,7 +6,7 @@ authors:
   - kizio806
 website: https://github.com/kizio806/SpectraEvents
 icon: icon.png
-api-version: '26.1'
+api-version: '1.21'
 folia-supported: true
 load: POSTWORLD
 softdepend:

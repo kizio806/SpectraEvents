@@ -75,7 +75,7 @@ class PaperAssetCommandHandlerTest {
             importPort,
             new ResourcePackBuilder(outputDir),
             sourceDir,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
 
     scheduler =
         new RegionTaskScheduler() {
@@ -203,7 +203,7 @@ class PaperAssetCommandHandlerTest {
             },
             new ResourcePackBuilder(outputDir),
             sourceDir,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
     Files.writeString(sourceDir.resolve("failing.bbmodel"), "content");
     AssetCommandHandler failHandler = new AssetCommandHandler(scheduler, failingPipeline, locales);
     CommandDispatcher<CommandSourceStack> failDispatcher =
@@ -223,7 +223,7 @@ class PaperAssetCommandHandlerTest {
             },
             new ResourcePackBuilder(outputDir),
             sourceDir,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
     AssetCommandHandler nullMsgHandler =
         new AssetCommandHandler(scheduler, nullMessagePipeline, locales);
     CommandDispatcher<CommandSourceStack> nullMsgDispatcher =

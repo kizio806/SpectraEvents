@@ -71,7 +71,7 @@ class SpigotAssetCommandHandlerTest {
             importPort,
             new ResourcePackBuilder(outputDir),
             sourceDir,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
   }
 
   @Test
@@ -136,7 +136,7 @@ class SpigotAssetCommandHandlerTest {
             failingPort,
             new ResourcePackBuilder(outputDir),
             sourceDir,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
 
     SpigotAssetCommandHandler handler = new SpigotAssetCommandHandler(failingPipeline, helper);
 
@@ -162,7 +162,7 @@ class SpigotAssetCommandHandlerTest {
             nullPort,
             new ResourcePackBuilder(outputDir),
             sourceDir,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
 
     SpigotAssetCommandHandler handler = new SpigotAssetCommandHandler(nullPipeline, helper);
 

@@ -88,7 +88,7 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
     PlayerResourcePackService service =
         new PlayerResourcePackService(new ResourcePackDescriptorCache(), false, "prompt");
     TestAdapter adapter =
-        new TestAdapter(service, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg", locales);
+        new TestAdapter(service, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg", locales);
 
     assertEquals(
         PlayerResourcePackState.ACCEPTED,
@@ -129,12 +129,12 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
             "da39a3ee5e6b4b0d3255bfef95601890afd80709",
             null,
             1024L,
-            AssetTargetProfile.PROFILE_26_1,
+            AssetTargetProfile.PROFILE_1_21,
             "cfg");
-    cache.put(descriptor, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg");
+    cache.put(descriptor, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg");
     PlayerResourcePackService service = new PlayerResourcePackService(cache, true, "prompt");
     TestAdapter adapter =
-        new TestAdapter(service, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg", locales);
+        new TestAdapter(service, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg", locales);
 
     UUID playerId = UUID.randomUUID();
     Player player = createMockPlayer(playerId);
@@ -170,7 +170,7 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
     PlayerResourcePackService service =
         new PlayerResourcePackService(new ResourcePackDescriptorCache(), true, "prompt");
     TestAdapter adapter =
-        new TestAdapter(service, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg", locales);
+        new TestAdapter(service, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg", locales);
 
     UUID playerId = UUID.randomUUID();
     Player player = createMockPlayer(playerId);
@@ -204,7 +204,7 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
     PlayerResourcePackService requiredService =
         new PlayerResourcePackService(new ResourcePackDescriptorCache(), true, "prompt");
     TestAdapter requiredAdapter =
-        new TestAdapter(requiredService, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg", locales);
+        new TestAdapter(requiredService, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg", locales);
 
     UUID player1Id = UUID.randomUUID();
     Player player1 = createMockPlayer(player1Id);
@@ -216,7 +216,7 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
     PlayerResourcePackService optionalService =
         new PlayerResourcePackService(new ResourcePackDescriptorCache(), false, "prompt");
     TestAdapter optionalAdapter =
-        new TestAdapter(optionalService, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg", locales);
+        new TestAdapter(optionalService, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg", locales);
 
     UUID player2Id = UUID.randomUUID();
     Player player2 = createMockPlayer(player2Id);
@@ -231,7 +231,7 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
     PlayerResourcePackService service =
         new PlayerResourcePackService(new ResourcePackDescriptorCache(), true, "prompt");
     TestAdapter adapter =
-        new TestAdapter(service, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg", locales);
+        new TestAdapter(service, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg", locales);
 
     adapter.onPackStatus(null);
     assertFalse(adapter.kicked.get());
@@ -246,6 +246,6 @@ class AbstractBukkitPlayerResourcePackAdapterTest {
   void rejectsNullConstructorArguments() {
     assertThrows(
         NullPointerException.class,
-        () -> new TestAdapter(null, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg", null));
+        () -> new TestAdapter(null, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg", null));
   }
 }

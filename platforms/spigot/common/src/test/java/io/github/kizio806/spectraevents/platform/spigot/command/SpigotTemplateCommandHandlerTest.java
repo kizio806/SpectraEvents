@@ -148,7 +148,7 @@ class SpigotTemplateCommandHandlerTest {
             path -> new SpectraAssetDocument(1, "metin_stone", Map.of(), List.of(), Map.of()),
             new ResourcePackBuilder(outputDir),
             sourceDir,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
     application.setAssetPipelineService(assetPipeline);
 
     messages = new ArrayList<>();

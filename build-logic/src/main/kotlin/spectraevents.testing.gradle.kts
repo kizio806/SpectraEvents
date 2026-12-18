@@ -22,6 +22,7 @@ jacoco {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    maxHeapSize = "1536m"
     testLogging {
         events("failed", "skipped")
     }

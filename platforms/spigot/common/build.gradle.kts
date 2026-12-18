@@ -23,7 +23,7 @@ dependencies {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release.set(25)
+    options.release.set(21)
 }
 
 tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {

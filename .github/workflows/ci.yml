@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  JAVA_VERSION: '25'
+  JAVA_VERSION: '21'
 
 jobs:
   lint-and-structure:
@@ -210,21 +210,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { server: paper, family: paper, version: '26.1' }
-          - { server: paper, family: paper, version: '26.2' }
-          - { server: paper, family: paper, version: '26.3' }
-          - { server: purpur, family: paper, version: '26.1' }
-          - { server: purpur, family: paper, version: '26.2' }
-          - { server: purpur, family: paper, version: '26.3' }
-          - { server: folia, family: paper, version: '26.1' }
-          - { server: folia, family: paper, version: '26.2' }
-          - { server: folia, family: paper, version: '26.3' }
-          - { server: spigot, family: spigot, version: '26.1' }
-          - { server: spigot, family: spigot, version: '26.2' }
-          - { server: spigot, family: spigot, version: '26.3' }
-          - { server: craftbukkit, family: spigot, version: '26.1' }
-          - { server: craftbukkit, family: spigot, version: '26.2' }
-          - { server: craftbukkit, family: spigot, version: '26.3' }
+          - { server: paper, family: paper, version: '1.21.1' }
+          - { server: paper, family: paper, version: '1.21.4' }
+          - { server: paper, family: paper, version: '1.21.8' }
+          - { server: paper, family: paper, version: '1.21.11' }
+          - { server: purpur, family: paper, version: '1.21.1' }
+          - { server: purpur, family: paper, version: '1.21.4' }
+          - { server: purpur, family: paper, version: '1.21.8' }
+          - { server: purpur, family: paper, version: '1.21.11' }
+          - { server: folia, family: paper, version: '1.21.4' }
+          - { server: folia, family: paper, version: '1.21.8' }
+          - { server: folia, family: paper, version: '1.21.11' }
+          - { server: spigot, family: spigot, version: '1.21.1' }
+          - { server: spigot, family: spigot, version: '1.21.4' }
+          - { server: spigot, family: spigot, version: '1.21.8' }
+          - { server: spigot, family: spigot, version: '1.21.11' }
+          - { server: craftbukkit, family: spigot, version: '1.21.1' }
+          - { server: craftbukkit, family: spigot, version: '1.21.4' }
+          - { server: craftbukkit, family: spigot, version: '1.21.8' }
+          - { server: craftbukkit, family: spigot, version: '1.21.11' }
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -247,7 +251,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .gradle/runtime-server-cache
-          key: runtime-${{ matrix.server }}-${{ matrix.version }}-java25
+          key: runtime-${{ matrix.server }}-${{ matrix.version }}-java21
 
       - name: Run lifecycle, cleanup, and restart workflow
         run: |

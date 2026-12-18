@@ -131,7 +131,7 @@ def validate_artifact(artifact: pathlib.Path, family: str) -> None:
     with zipfile.ZipFile(artifact) as archive:
         names = archive.namelist()
         descriptor = archive.read("plugin.yml").decode("utf-8")
-    if f"main: {expected_main}" not in descriptor or "api-version: '26.1'" not in descriptor:
+    if f"main: {expected_main}" not in descriptor or "api-version: '1.21'" not in descriptor:
         raise RuntimeError(f"Invalid plugin.yml in {artifact.name}")
     if family == "spigot" and ("commands:" not in descriptor or "spectraevents:" not in descriptor):
         raise RuntimeError(f"The /spectraevents command is missing from {artifact.name}")
@@ -415,12 +415,22 @@ phases:
 
 
 def resource_pack_profile(version: str) -> str:
-    if version.startswith("26.1"):
-        return "26_1"
-    if version.startswith("26.2"):
-        return "26_2"
-    if version.startswith("26.3"):
-        return "26_3"
+    if version in {"1.21", "1.21.1"}:
+        return "1_21"
+    if version in {"1.21.2", "1.21.3"}:
+        return "1_21_2"
+    if version == "1.21.4":
+        return "1_21_4"
+    if version == "1.21.5":
+        return "1_21_5"
+    if version == "1.21.6":
+        return "1_21_6"
+    if version in {"1.21.7", "1.21.8"}:
+        return "1_21_7"
+    if version in {"1.21.9", "1.21.10"}:
+        return "1_21_9"
+    if version == "1.21.11":
+        return "1_21_11"
     raise RuntimeError(f"Unsupported Minecraft version for resource-pack smoke test: {version}")
 
 

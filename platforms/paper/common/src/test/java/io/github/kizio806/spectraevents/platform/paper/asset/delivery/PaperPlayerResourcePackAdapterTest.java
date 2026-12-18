@@ -30,7 +30,7 @@ class PaperPlayerResourcePackAdapterTest {
         new PlayerResourcePackService(new ResourcePackDescriptorCache(), false, "prompt");
     PaperPlayerResourcePackAdapter adapter =
         new PaperPlayerResourcePackAdapter(
-            service, "1.0.0", AssetTargetProfile.PROFILE_26_1, "cfg", locales);
+            service, "1.0.0", AssetTargetProfile.PROFILE_1_21, "cfg", locales);
 
     assertEquals(
         PlayerResourcePackState.ACCEPTED,
@@ -86,7 +86,7 @@ class PaperPlayerResourcePackAdapterTest {
             "da39a3ee5e6b4b0d3255bfef95601890afd80709",
             null,
             1024L,
-            AssetTargetProfile.PROFILE_26_1,
+            AssetTargetProfile.PROFILE_1_21,
             "cfg"));
     assertTrue(packSent.get());
 

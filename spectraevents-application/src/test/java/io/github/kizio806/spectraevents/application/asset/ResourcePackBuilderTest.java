@@ -29,7 +29,7 @@ class ResourcePackBuilderTest {
   void buildsInspectableResourcePackWithModelsTexturesMappingsAndHashes() throws Exception {
     ResourcePackBuildResult result =
         new ResourcePackBuilder(tempDirectory)
-            .build(List.of(document("meteor")), AssetTargetProfile.PROFILE_26_2);
+            .build(List.of(document("meteor")), AssetTargetProfile.PROFILE_1_21_11);
 
     Assertions.assertTrue(java.nio.file.Files.isRegularFile(result.zipPath()));
     Assertions.assertEquals(40, result.sha1().length());
@@ -46,7 +46,7 @@ class ResourcePackBuilderTest {
       Assertions.assertNotNull(zip.getEntry("assets/spectraevents/models/item/meteor/root.json"));
       Assertions.assertNotNull(zip.getEntry("assets/spectraevents/items/meteor/root.json"));
       Assertions.assertNotNull(zip.getEntry("assets/spectraevents/spectraevents-manifest.json"));
-      Assertions.assertTrue(read(zip, "pack.mcmeta").contains("[88,0]"));
+      Assertions.assertTrue(read(zip, "pack.mcmeta").contains("[75,0]"));
       Assertions.assertTrue(
           read(zip, "assets/spectraevents/models/item/meteor/root.json").contains("elements"));
       Assertions.assertTrue(
@@ -67,7 +67,7 @@ class ResourcePackBuilderTest {
             () ->
                 builder.build(
                     List.of(document("meteor"), document("meteor")),
-                    AssetTargetProfile.PROFILE_26_1));
+                    AssetTargetProfile.PROFILE_1_21));
 
     Assertions.assertTrue(error.getMessage().contains("duplicate"));
   }
@@ -77,7 +77,8 @@ class ResourcePackBuilderTest {
     ResourcePackBuildResult result =
         new ResourcePackBuilder(tempDirectory)
             .build(
-                List.of(document("meteor"), document("nebula")), AssetTargetProfile.PROFILE_26_2);
+                List.of(document("meteor"), document("nebula")),
+                AssetTargetProfile.PROFILE_1_21_11);
 
     try (ZipFile zip = new ZipFile(result.zipPath().toFile())) {
       Assertions.assertTrue(
@@ -93,12 +94,12 @@ class ResourcePackBuilderTest {
   void rejectsEmptyDocumentsOrNullArguments() {
     ResourcePackBuilder builder = new ResourcePackBuilder(tempDirectory);
     Assertions.assertThrows(
-        NullPointerException.class, () -> builder.build(null, AssetTargetProfile.PROFILE_26_1));
+        NullPointerException.class, () -> builder.build(null, AssetTargetProfile.PROFILE_1_21));
     Assertions.assertThrows(NullPointerException.class, () -> builder.build(List.of(), null));
     IllegalArgumentException error =
         Assertions.assertThrows(
             IllegalArgumentException.class,
-            () -> builder.build(List.of(), AssetTargetProfile.PROFILE_26_1));
+            () -> builder.build(List.of(), AssetTargetProfile.PROFILE_1_21));
     Assertions.assertTrue(error.getMessage().contains("without imported asset documents"));
   }
 
@@ -124,7 +125,7 @@ class ResourcePackBuilderTest {
             Map.of());
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> builder.build(List.of(badModel), AssetTargetProfile.PROFILE_26_1));
+        () -> builder.build(List.of(badModel), AssetTargetProfile.PROFILE_1_21));
 
     // Invalid node id
     SpectraAssetDocument badNode =
@@ -144,7 +145,7 @@ class ResourcePackBuilderTest {
             Map.of());
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> builder.build(List.of(badNode), AssetTargetProfile.PROFILE_26_1));
+        () -> builder.build(List.of(badNode), AssetTargetProfile.PROFILE_1_21));
   }
 
   @Test
@@ -170,7 +171,7 @@ class ResourcePackBuilderTest {
     IllegalArgumentException ex =
         Assertions.assertThrows(
             IllegalArgumentException.class,
-            () -> builder.build(List.of(doc), AssetTargetProfile.PROFILE_26_1));
+            () -> builder.build(List.of(doc), AssetTargetProfile.PROFILE_1_21));
     Assertions.assertTrue(ex.getMessage().contains("must contain embedded bytes"));
   }
 
@@ -237,7 +238,8 @@ class ResourcePackBuilderTest {
             Map.of());
 
     ResourcePackBuildResult result =
-        new ResourcePackBuilder(tempDirectory).build(List.of(doc), AssetTargetProfile.PROFILE_26_3);
+        new ResourcePackBuilder(tempDirectory)
+            .build(List.of(doc), AssetTargetProfile.PROFILE_1_21_11);
 
     Assertions.assertNotNull(result);
     try (ZipFile zip = new ZipFile(result.zipPath().toFile())) {
@@ -282,7 +284,7 @@ class ResourcePackBuilderTest {
     IllegalArgumentException ex =
         Assertions.assertThrows(
             IllegalArgumentException.class,
-            () -> builder.build(List.of(doc), AssetTargetProfile.PROFILE_26_1));
+            () -> builder.build(List.of(doc), AssetTargetProfile.PROFILE_1_21));
     Assertions.assertTrue(ex.getMessage().contains("collision"));
   }
 
@@ -313,7 +315,7 @@ class ResourcePackBuilderTest {
         IllegalArgumentException.class,
         () ->
             new ResourcePackBuilder(tempDirectory)
-                .build(List.of(doc), AssetTargetProfile.PROFILE_26_1));
+                .build(List.of(doc), AssetTargetProfile.PROFILE_1_21));
   }
 
   @Test
@@ -347,7 +349,7 @@ class ResourcePackBuilderTest {
 
     Path zipPath =
         new ResourcePackBuilder(tempDirectory)
-            .build(List.of(doc), AssetTargetProfile.PROFILE_26_1)
+            .build(List.of(doc), AssetTargetProfile.PROFILE_1_21)
             .zipPath();
     try (ZipFile zip = new ZipFile(zipPath.toFile())) {
       String modelJson = read(zip, "assets/spectraevents/models/item/snap_model/root.json");

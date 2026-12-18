@@ -46,7 +46,7 @@ public final class ResourcePackDeliveryCoordinator {
             failedSource,
             new ResourcePackDescriptorCache(),
             "unknown",
-            AssetTargetProfile.PROFILE_26_1,
+            AssetTargetProfile.PROFILE_1_21_11,
             "failed");
     coordinator.status = Status.FAILED;
     coordinator.lastFailure = failure;

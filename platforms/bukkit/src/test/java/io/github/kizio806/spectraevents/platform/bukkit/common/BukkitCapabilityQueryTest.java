@@ -38,7 +38,7 @@ class BukkitCapabilityQueryTest {
     assertNotNull(desc);
     assertEquals("TestPlatform", desc.family());
     assertEquals("MockServer", desc.implementation());
-    assertEquals("26.1.0", desc.minecraftVersion());
-    assertEquals("26.1.0-R0.1-SNAPSHOT", desc.apiVersion());
+    assertEquals("1.21.11", desc.minecraftVersion());
+    assertEquals("1.21.11-R0.1-SNAPSHOT", desc.apiVersion());
   }
 }

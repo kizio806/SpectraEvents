@@ -8,16 +8,16 @@ import org.junit.jupiter.api.Test;
 class FoliaCompatibilityGuardTest {
   @Test
   void acceptsTheVerifiedFoliaMinecraftBand() {
-    assertTrue(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("26.1.2"));
-    assertTrue(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("26.2"));
-    assertTrue(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("26.3"));
-    assertTrue(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("26.3.1"));
+    assertTrue(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("1.21"));
+    assertTrue(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("1.21.4"));
+    assertTrue(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("1.21.8"));
+    assertTrue(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("1.21.11"));
   }
 
   @Test
   void rejectsTheUnavailableAndFutureFoliaMinecraftBands() {
-    assertFalse(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("26.0"));
-    assertFalse(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("26.4"));
+    assertFalse(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("1.20.6"));
+    assertFalse(FoliaCompatibilityGuard.isSupportedFoliaMinecraftVersion("26.1"));
   }
 
   @Test
@@ -29,7 +29,7 @@ class FoliaCompatibilityGuardTest {
                 new Class<?>[] {io.papermc.paper.ServerBuildInfo.class},
                 (proxy, method, args) -> {
                   if ("isBrandCompatible".equals(method.getName())) return true;
-                  if ("minecraftVersionId".equals(method.getName())) return "26.2";
+                  if ("minecraftVersionId".equals(method.getName())) return "1.21.11";
                   return null;
                 });
     assertFalse(FoliaCompatibilityGuard.shouldRefuse(foliaSupported));

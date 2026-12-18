@@ -118,7 +118,7 @@ class OperationalReadinessValidatorTest {
             pendingPort,
             new ResourcePackDescriptorCache(),
             "1.0",
-            AssetTargetProfile.PROFILE_26_1,
+            AssetTargetProfile.PROFILE_1_21,
             "config");
     var future1 = resolvingCoord.refresh();
     org.junit.jupiter.api.Assertions.assertNotNull(future1);
@@ -136,14 +136,14 @@ class OperationalReadinessValidatorTest {
                     "0123456789012345678901234567890123456789",
                     null,
                     1024L,
-                    AssetTargetProfile.PROFILE_26_1,
+                    AssetTargetProfile.PROFILE_1_21,
                     "test"));
     ResourcePackDeliveryCoordinator readyCoord =
         new ResourcePackDeliveryCoordinator(
             readyPort,
             new ResourcePackDescriptorCache(),
             "1.0",
-            AssetTargetProfile.PROFILE_26_1,
+            AssetTargetProfile.PROFILE_1_21,
             "config");
     var future2 = readyCoord.refresh();
     org.junit.jupiter.api.Assertions.assertNotNull(future2);
@@ -156,7 +156,7 @@ class OperationalReadinessValidatorTest {
             readyPort,
             new ResourcePackDescriptorCache(),
             "1.0",
-            AssetTargetProfile.PROFILE_26_1,
+            AssetTargetProfile.PROFILE_1_21,
             "config");
     var unresDiag = validator.validateResourcePack(settingsRequired, unresCoord);
     assertTrue(unresDiag.stream().anyMatch(d -> d.code().equals("SE-READY-PACK-005")));
@@ -174,7 +174,7 @@ class OperationalReadinessValidatorTest {
             path -> null,
             new ResourcePackBuilder(tempDir),
             tempDir,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
     pipeline.buildAssets();
     assertTrue(validator.validateAssetPipeline(pipeline).isEmpty());
 
@@ -189,7 +189,7 @@ class OperationalReadinessValidatorTest {
             },
             new ResourcePackBuilder(tempDir.resolve("rp_out")),
             assetSrc,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
     org.junit.jupiter.api.Assertions.assertThrows(
         IllegalStateException.class, failingPipeline::buildAssets);
     var diag2 = validator.validateAssetPipeline(failingPipeline);
@@ -215,7 +215,7 @@ class OperationalReadinessValidatorTest {
             },
             new ResourcePackBuilder(tempDir.resolve("rp_build_out")),
             assetBuilding,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
 
     Thread buildThread = new Thread(buildingPipeline::buildAssets);
     buildThread.start();
@@ -313,7 +313,7 @@ class OperationalReadinessValidatorTest {
             },
             new ResourcePackBuilder(tempDir.resolve("rp_out")),
             assetSrc,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
     org.junit.jupiter.api.Assertions.assertThrows(
         IllegalStateException.class, failingPipeline::buildAssets);
 
@@ -325,7 +325,7 @@ class OperationalReadinessValidatorTest {
             failingPipeline,
             settings,
             null,
-            AssetTargetProfile.PROFILE_26_2); // Mismatch profile
+            AssetTargetProfile.PROFILE_1_21_4); // Mismatch profile
 
     // missing_model is not registered
     assertTrue(diagnostics.stream().anyMatch(d -> d.code().equals("SE-READY-MODEL-001")));
@@ -358,7 +358,7 @@ class OperationalReadinessValidatorTest {
             null,
             settingsEnabledRequired,
             failedCoord,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
     assertTrue(diagWithCoord.stream().anyMatch(d -> d.code().equals("SE-READY-PACK-004")));
 
     // Test with null registries and settings to cover optional branches
@@ -405,7 +405,7 @@ class OperationalReadinessValidatorTest {
             },
             new ResourcePackBuilder(tempDir.resolve("rp_build_def_out")),
             assetBuilding,
-            AssetTargetProfile.PROFILE_26_1);
+            AssetTargetProfile.PROFILE_1_21);
 
     Thread buildThread = new Thread(buildingPipeline::buildAssets);
     buildThread.start();

@@ -29,7 +29,7 @@ public class SecurityAssetPipelineTest {
 
     service =
         new AssetPipelineService(
-            mockImport, mockBuilder, sourceDir, AssetTargetProfile.PROFILE_26_1);
+            mockImport, mockBuilder, sourceDir, AssetTargetProfile.PROFILE_1_21);
   }
 
   @Test

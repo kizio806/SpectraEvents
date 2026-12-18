@@ -256,7 +256,7 @@ class SpigotBootstrapTest {
         """;
     Files.writeString(dataDir.resolve("resource-pack.yml"), resourcePackYml);
 
-    MockBukkitSetup.setCustomBukkitVersion("26.1.0");
+    MockBukkitSetup.setCustomBukkitVersion("1.21.11");
 
     try (BukkitAudiences mockAudiences = createMockAudiences()) {
       SpectraEventsSpigotPlugin plugin = createPlugin(dataDir, mockAudiences);
