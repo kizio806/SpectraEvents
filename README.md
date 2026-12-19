@@ -78,7 +78,7 @@ SpectraEvents targets **Java 25** for server execution (platform-neutral code ta
 - *(Optional)* [PlaceholderAPI](https://placeholderapi.com/) for leaderboard and event status placeholders.
 
 ### 2. First Installation
-1. Download the latest distribution JAR (`SpectraEvents-<version>-paper.jar` or `SpectraEvents-<version>-spigot.jar`) from [GitHub Releases](https://github.com/kizio806/SpectraEvents/releases).
+1. Download the latest distribution JAR (`spectra-events-<base>-<range>-paper-purpur-folia.jar` or `spectra-events-<base>-<range>-spigot-bukkit.jar`) from [GitHub Releases](https://github.com/kizio806/SpectraEvents/releases).
 2. Place the JAR into your server's `plugins/` folder.
 3. Start the server. SpectraEvents will create:
    ```text
@@ -140,7 +140,7 @@ All commands use the base command `/spectraevents` (aliases: `/se`, `/events`). 
 | `/spectraevents schedule list\|reload` | `spectraevents.schedule` | Inspects active cron schedules or reloads `schedules.yml`. |
 | `/spectraevents rewards list\|claim` | `spectraevents.rewards` | Inspects or claims pending rewards from the personal mailbox. |
 | `/spectraevents rewards reconcile` | `spectraevents.admin` | Reconciles interrupted or pending mailbox claims. |
-| `/spectraevents admin` | `spectraevents.admin.gui` | Opens the interactive administrative GUI (Paper only). |
+| `/spectraevents admin` | `spectraevents.admin.gui` | Opens the interactive administrative GUI. |
 
 ---
 
@@ -179,8 +179,8 @@ cd SpectraEvents
 ```
 
 Compiled JARs will be located in:
-- `distributions/paper/build/libs/SpectraEvents-<version>-paper.jar`
-- `distributions/spigot/build/libs/SpectraEvents-<version>-spigot.jar`
+- `distributions/paper/build/libs/spectra-events-<base>-<range>-paper-purpur-folia.jar`
+- `distributions/spigot/build/libs/spectra-events-<base>-<range>-spigot-bukkit.jar`
 
 ---
 
