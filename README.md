@@ -6,10 +6,10 @@
 [![GitHub Release](https://img.shields.io/github/v/release/kizio806/SpectraEvents?sort=semver&logo=github)](https://github.com/kizio806/SpectraEvents/releases)
 [![Modrinth Assets](https://img.shields.io/badge/Modrinth-SpectraEvents%20Assets-00AF5C?logo=modrinth)](https://modrinth.com/resourcepack/spectraevents-assets)
 [![License: MPL 2.0](https://img.shields.io/badge/License-MPL_2.0-blue.svg)](LICENSE)
-[![Platform: Paper](https://img.shields.io/badge/Platform-Paper%2026.1--26.3-blue?logo=paper)](https://papermc.io/)
-[![Platform: Purpur](https://img.shields.io/badge/Platform-Purpur%2026.1--26.3-purple)](https://purpurmc.org/)
+[![Platform: Paper](https://img.shields.io/badge/Platform-Paper%2026.1--26.4.1-blue?logo=paper)](https://papermc.io/)
+[![Platform: Purpur](https://img.shields.io/badge/Platform-Purpur%2026.1--26.4-purple)](https://purpurmc.org/)
 [![Platform: Folia](https://img.shields.io/badge/Platform-Folia%2026.1--26.3-cyan)](https://papermc.io/software/folia)
-[![Platform: Spigot](https://img.shields.io/badge/Platform-Spigot%2026.1--26.3-orange)](https://www.spigotmc.org/)
+[![Platform: Spigot](https://img.shields.io/badge/Platform-Spigot%2026.1--26.4.1-orange)](https://www.spigotmc.org/)
 
 **SpectraEvents** is a high-performance, data-driven 3D event engine for modern Minecraft servers. Rather than hardcoding static mini-games, SpectraEvents empowers server operators and creators to author dynamic, multiplayer world encounters entirely through declarative YAML definitions, smooth Blockbench 3D display entities, and deterministic phase state machines.
 
@@ -34,7 +34,7 @@
 
 - 🪐 **Data-Driven Event Architecture:** Compose complete world events using modular YAML definitions—phases, triggers, conditions, actions, and limits—without writing a single line of Java code.
 - 🧊 **Real-Time 3D Blockbench Engine:** Render, translate, and animate complex 3D models using vanilla Minecraft display entities and interaction hitboxes. Zero client-side mods required.
-- ⚡ **Multi-Platform & Regional Threading:** Engineered for modern Paper, Purpur, Spigot, and CraftBukkit, plus native regional multithreading on Folia across **Minecraft 26.1–26.3**. Free of global singletons, service locators, NMS, or reflection hacks.
+- ⚡ **Multi-Platform & Regional Threading:** Engineered for modern Paper, Purpur, Spigot, and CraftBukkit, plus native regional multithreading on Folia across **Minecraft 26.4 / 26.4.1 (MAIN)** and **26.1.x–26.3 (SUPPORT)**. Free of global singletons, service locators, NMS, or reflection hacks.
 - 💾 **Transactional Mailbox & Crash Recovery:** Fully persistent SQLite runtime state. Offline player rewards are stored in transactional mailboxes; active event instances seamlessly reconcile and recover upon server restarts.
 - 🕒 **Timezone-Calibrated Schedules:** Schedule recurring world events with timezone precision, Cron expressions, and parameter overrides (`schedules.yml`).
 - 📦 **Automated Modrinth Asset CDN:** Official resource-pack bundles are version-matched and delivered securely via Modrinth CDN with SHA-1 checksum validation, or hosted independently on custom server URLs.
@@ -62,8 +62,8 @@ SpectraEvents targets **Java 25** for server execution (platform-neutral code ta
 
 | Distribution JAR | Target Server Families | Minecraft Compatibility | Notes |
 | :--- | :--- | :---: | :--- |
-| **`spectra-events-<base>-<range>-paper-purpur-folia.jar`** | **Paper**, **Purpur**, **Folia** | **26.1 – 26.3** (`mc26.x`) | Full feature set, asynchronous chunk loading, native Adventure MiniMessage, Folia regional multithreading via `RegionTaskScheduler`, and Admin GUI. |
-| **`spectra-events-<base>-<range>-spigot-bukkit.jar`** | **Spigot**, **CraftBukkit** | **26.1 – 26.3** (`mc26.x`) | Dedicated Spigot task scheduling, Spigot PDC persistence keys, Bukkit Admin GUI, and modular administration subcommands. |
+| **`spectra-events-<base>-<range>-paper-purpur-folia.jar`** | **Paper**, **Purpur**, **Folia** | **26.4, 26.4.1 (MAIN)** · 26.1–26.3 (SUPPORT) (`mc26.x`) | Full feature set, asynchronous chunk loading, native Adventure MiniMessage, Folia regional multithreading via `RegionTaskScheduler`, and Admin GUI. |
+| **`spectra-events-<base>-<range>-spigot-bukkit.jar`** | **Spigot**, **CraftBukkit** | **26.4, 26.4.1 (MAIN)** · 26.1–26.3 (SUPPORT) (`mc26.x`) | Dedicated Spigot task scheduling, Spigot PDC persistence keys, Bukkit Admin GUI, and modular administration subcommands. |
 
 > [!IMPORTANT]
 > Install **exactly one** matching JAR in your server's `plugins/` directory. Do not substitute the Paper artifact for Spigot or vice-versa.
@@ -73,12 +73,12 @@ SpectraEvents targets **Java 25** for server execution (platform-neutral code ta
 ## 📥 Installation & Quick Start
 
 ### 1. Prerequisites
-- Minecraft server running **Paper 26.1–26.3**, **Purpur 26.1–26.3**, **Folia 26.1–26.3**, or **Spigot 26.1–26.3**.
+- Minecraft server running **Paper 26.1–26.4.1**, **Purpur 26.1–26.4**, **Folia 26.1–26.3**, or **Spigot 26.1–26.4.1**.
 - **Java 25 runtime** (`java -version`).
 - *(Optional)* [PlaceholderAPI](https://placeholderapi.com/) for leaderboard and event status placeholders.
 
 ### 2. First Installation
-1. Download the latest distribution JAR (`SpectraEvents-<version>-paper.jar` or `SpectraEvents-<version>-spigot.jar`) from [GitHub Releases](https://github.com/kizio806/SpectraEvents/releases).
+1. Download the latest distribution JAR (`spectra-events-<base>-<range>-paper-purpur-folia.jar` or `spectra-events-<base>-<range>-spigot-bukkit.jar`) from [GitHub Releases](https://github.com/kizio806/SpectraEvents/releases).
 2. Place the JAR into your server's `plugins/` folder.
 3. Start the server. SpectraEvents will create:
    ```text
@@ -140,7 +140,7 @@ All commands use the base command `/spectraevents` (aliases: `/se`, `/events`). 
 | `/spectraevents schedule list\|reload` | `spectraevents.schedule` | Inspects active cron schedules or reloads `schedules.yml`. |
 | `/spectraevents rewards list\|claim` | `spectraevents.rewards` | Inspects or claims pending rewards from the personal mailbox. |
 | `/spectraevents rewards reconcile` | `spectraevents.admin` | Reconciles interrupted or pending mailbox claims. |
-| `/spectraevents admin` | `spectraevents.admin.gui` | Opens the interactive administrative GUI (Paper only). |
+| `/spectraevents admin` | `spectraevents.admin.gui` | Opens the interactive administrative GUI. |
 
 ---
 
@@ -179,8 +179,8 @@ cd SpectraEvents
 ```
 
 Compiled JARs will be located in:
-- `distributions/paper/build/libs/SpectraEvents-<version>-paper.jar`
-- `distributions/spigot/build/libs/SpectraEvents-<version>-spigot.jar`
+- `distributions/paper/build/libs/spectra-events-<base>-<range>-paper-purpur-folia.jar`
+- `distributions/spigot/build/libs/spectra-events-<base>-<range>-spigot-bukkit.jar`
 
 ---
 

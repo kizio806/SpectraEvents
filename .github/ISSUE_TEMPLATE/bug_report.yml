@@ -26,8 +26,12 @@ body:
     attributes:
       label: "Minecraft Version"
       options:
+        - "26.4.1"
+        - "26.4"
         - "26.3"
         - "26.2"
+        - "26.1.2"
+        - "26.1.1"
         - "26.1"
     validations:
       required: true
