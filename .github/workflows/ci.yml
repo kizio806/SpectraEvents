@@ -283,7 +283,7 @@ jobs:
         run: ./gradlew --no-daemon clean check build
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: build/reports/jacoco/jacocoRootReport/jacocoRootReport.xml
           flags: unittests
@@ -292,7 +292,7 @@ jobs:
           slug: ${{ github.repository }}
 
       - name: Scan locked dependencies for known vulnerabilities
-        uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
         with:
           scan-args: |-
             --config=osv-scanner.toml
